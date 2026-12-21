@@ -6,12 +6,11 @@ namespace Bipolar.SceneManagement.Editor
     [CustomPropertyDrawer(typeof(Optional<>))]
     public class OptionalObjectDrawer : PropertyDrawer
     {
-        private const int toggleWidth = 18;
+        private const int ToggleWidth = 18;
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
-            float height = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
-            return height;
+            return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
         }
 
         public override void OnGUI(Rect rect, SerializedProperty property, GUIContent label)
@@ -25,22 +24,22 @@ namespace Bipolar.SceneManagement.Editor
             labelRect.width = labelWidth;
             EditorGUI.LabelField(labelRect, label);
 
-
             var useRect = rect;
-            useRect.x += labelWidth + 2;
-            useRect.width = toggleWidth;
+            useRect.x += labelWidth + 2f;
+            useRect.width = ToggleWidth;
+
             EditorGUI.BeginChangeCheck();
             bool valueIsUsed = EditorGUI.Toggle(useRect, useProperty.boolValue);
             useProperty.boolValue = valueIsUsed;
             bool hasChanged = EditorGUI.EndChangeCheck();
-            
+
             if (valueIsUsed)
             {
                 var valueRect = rect;
-                float valueRectX = labelWidth + 2 + toggleWidth + 2;
+                float valueRectX = labelWidth + 2f + ToggleWidth + 2f;
                 valueRect.x += valueRectX;
-                valueRect.height -= 2;
-                valueRect.y += 1;
+                valueRect.height -= 2f;
+                valueRect.y += 1f;
                 valueRect.width -= valueRectX;
 
                 EditorGUI.BeginChangeCheck();
