@@ -62,7 +62,7 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 | `LoadingStrategy` | Abstract `ScriptableObject` defining transition order via `ExecuteCo(LoadingRequest)`. |
 | `DefaultLoadingStrategy` | Default strategy: load and unload in parallel → `UnloadUnusedAssets` → wait for initializers → set active scene. Uses configurable phase weights. |
 | `LoadingRequest` | Passed to `LoadingStrategy.ExecuteCo`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScenesCo`, `UnloadScenesCo`, `LoadAndUnloadScenesCo`, `UnloadUnusedAssetsCo`, `WaitForInitializersCo`, `SetActiveScene`, `ReportProgress`). |
-| `IInitializer` / `SceneInitializer` | Interface and base `MonoBehaviour` that automatically registers itself with `SceneLoading` in `Awake` to report initialization progress. |
+| `SceneInitializer` | Abstract `MonoBehaviour` that automatically registers itself with `SceneLoading` in `Awake` to report initialization progress. |
 | `DelaySceneInitializer` | Example `SceneInitializer` that waits for a configurable duration. |
 | `LoadingScreen` | UI component that activates/deactivates its `GameObject` based on `SceneLoading.IsLoading` and loading events. |
 | `LoadingProgressBar` / `Image` / `Slider` | UI progress bar base and implementations driven by `SceneLoading.Progress` and `OnLoadingProgressChanged` using unscaled time. |

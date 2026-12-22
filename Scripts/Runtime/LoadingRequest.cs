@@ -9,7 +9,7 @@ namespace Bipolar.SceneManagement
     public sealed class LoadingRequest
     {
         private readonly Func<Scene, bool> isPersistentPredicate;
-        private readonly IReadOnlyList<IInitializer> initializers;
+        private readonly IReadOnlyList<SceneInitializer> initializers;
         private readonly Action<float> reportProgress;
 
         public SceneContext TargetContext { get; }
@@ -25,7 +25,7 @@ namespace Bipolar.SceneManagement
             IReadOnlyList<Scene> scenesToUnload,
             int activeSceneBuildIndex,
             Func<Scene, bool> isPersistentPredicate,
-            IReadOnlyList<IInitializer> initializers,
+            IReadOnlyList<SceneInitializer> initializers,
             Action<float> reportProgress)
         {
             TargetContext = targetContext;
@@ -87,7 +87,7 @@ namespace Bipolar.SceneManagement
                 for (int i = 0; i < initializers.Count; i++)
                 {
                     var initializer = initializers[i];
-                    if (initializer == null || (initializer is UnityEngine.Object unityObj && unityObj == null))
+                    if (initializer == null)
                         continue;
 
                     validCount++;

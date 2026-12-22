@@ -3,7 +3,7 @@
 ## When to Use
 
 - Loading or switching groups of additive scenes using `SceneContext` assets.
-- Waiting for scene initialization (`SceneInitializer` / `IInitializer`) and tracking combined loading progress.
+- Waiting for scene initialization (`SceneInitializer`) and tracking combined loading progress.
 - Customizing scene transition order via a `LoadingStrategy` asset.
 - Driving loading screens or progress bars through `SceneLoading` events.
 

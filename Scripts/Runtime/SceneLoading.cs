@@ -11,7 +11,7 @@ namespace Bipolar.SceneManagement
         public static event System.Action OnLoadingEnded;
         public static event System.Action<float> OnLoadingProgressChanged;
 
-        private static readonly List<IInitializer> initializers = new List<IInitializer>();
+        private static readonly List<SceneInitializer> initializers = new List<SceneInitializer>();
 
         private static Runner runner;
 
@@ -90,7 +90,7 @@ namespace Bipolar.SceneManagement
             return operation;
         }
 
-        internal static void AddInitializer(IInitializer initializer)
+        internal static void AddInitializer(SceneInitializer initializer)
         {
             if (IsLoading == false || initializer == null)
                 return;
