@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Bipolar.SceneManagement.Core;
 
 namespace Bipolar.SceneManagement
 {
@@ -15,8 +14,7 @@ namespace Bipolar.SceneManagement
         public static event System.Action OnLoadingEnded;
         public static event System.Action<float> OnLoadingProgressChanged;
 
-        private static LoadingManager instance;
-        public static LoadingManager Instance => instance;
+        public static LoadingManager Instance { get; private set; }
 
         [Header("States")]
         [SerializeField]
@@ -31,7 +29,7 @@ namespace Bipolar.SceneManagement
         [NaughtyAttributes.ReadOnly]
 #endif
         private float progress;
-        public static float Progress => instance ? instance.progress : 0f;
+        public static float Progress => Instance.progress;
 
         [SerializeField]
 #if NAUGHTY_ATTRIBUTES
@@ -46,7 +44,7 @@ namespace Bipolar.SceneManagement
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateLoadingManager()
         {
-            if (instance == null)
+            if (Instance == null)
             {
                 Debug.Log("Creating LoadingManager");
                 new GameObject("Loading Manager").AddComponent<LoadingManager>();
@@ -55,14 +53,14 @@ namespace Bipolar.SceneManagement
 
         private void Awake()
         {
-            if (instance == null)
+            if (Instance == null)
             {
-                instance = this;
+                Instance = this;
                 isLoading = false;
                 progress = 1f;
                 DontDestroyOnLoad(gameObject);
             }
-            else if (instance != this)
+            else if (Instance != this)
             {
                 Destroy(gameObject);
             }
@@ -70,7 +68,7 @@ namespace Bipolar.SceneManagement
 
         private void Start()
         {
-            if (IsInitSceneLoaded() == false)
+            if (IsBootSceneLoaded() == false)
             {
                 SceneManager.LoadSceneAsync(0, LoadSceneMode.Additive).completed += operation =>
                 {
@@ -108,7 +106,7 @@ namespace Bipolar.SceneManagement
         }
 #endif
 
-        public bool IsInitSceneLoaded()
+        public bool IsBootSceneLoaded()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (SceneManager.GetSceneAt(i).buildIndex == 0)
@@ -119,12 +117,6 @@ namespace Bipolar.SceneManagement
 
         public static bool LoadContext(SceneContext context, LoadingStrategy overwriteStrategy = null, bool forced = false)
         {
-            if (instance == null)
-            {
-                Debug.LogError("LoadingManager instance is missing.");
-                return false;
-            }
-
             if (context == null)
             {
                 Debug.LogWarning("Cannot load null SceneContext.");
@@ -137,10 +129,10 @@ namespace Bipolar.SceneManagement
                 return false;
             }
 
-            if (forced == false && instance.currentContext == context)
+            if (forced == false && Instance.currentContext == context)
                 return false;
 
-            return instance.LoadContextInternal(context, overwriteStrategy);
+            return Instance.LoadContextInternal(context, overwriteStrategy);
         }
 
         private bool LoadContextInternal(SceneContext context, LoadingStrategy loadingStrategy)
@@ -316,7 +308,7 @@ namespace Bipolar.SceneManagement
 
         internal static void AddInitializer(IInitializer initializer)
         {
-            instance.AddInitializerInternal(initializer);
+            Instance.AddInitializerInternal(initializer);
         }
 
         private void AddInitializerInternal(IInitializer initializer)

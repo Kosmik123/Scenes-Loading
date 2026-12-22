@@ -99,7 +99,7 @@ namespace Bipolar.SceneManagement.Editor
             if (sceneIndex == 0)
             {
                 rect.height = warningHelpboxHeight;
-                EditorGUI.HelpBox(rect, "Scene Build Index = 0. Index 0 is reserved for the init scene.", MessageType.Error);
+                EditorGUI.HelpBox(rect, "Scene Build Index = 0. Index 0 is reserved for the Boot scene.", MessageType.Error);
                 rect.y += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
             }
         }

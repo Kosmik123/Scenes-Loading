@@ -87,7 +87,7 @@ namespace Bipolar.SceneManagement
                 int buildIndex = GetSceneIndex(data.Scene);
                 if (buildIndex == 0)
                 {
-                    Debug.LogWarning($"Scene '{data.Scene.name}' has build index 0 (init scene) and is always loaded.", this);
+                    Debug.LogWarning($"Scene '{data.Scene.name}' has build index 0 (Boot scene) and is always loaded.", this);
                     continue;
                 }
 
