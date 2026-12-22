@@ -13,9 +13,9 @@ namespace Bipolar.SceneManagement.UI
 
         private void OnEnable()
         {
-            targetProgress = LoadingManager.Progress;
+            targetProgress = SceneLoading.Progress;
             CurrentProgress = targetProgress;
-            LoadingManager.OnLoadingProgressChanged += UpdateTargetProgress;
+            SceneLoading.OnLoadingProgressChanged += UpdateTargetProgress;
         }
 
         private void Update()
@@ -30,7 +30,7 @@ namespace Bipolar.SceneManagement.UI
 
         private void OnDisable()
         {
-            LoadingManager.OnLoadingProgressChanged -= UpdateTargetProgress;
+            SceneLoading.OnLoadingProgressChanged -= UpdateTargetProgress;
         }
     }
 }

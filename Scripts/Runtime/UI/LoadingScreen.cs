@@ -6,13 +6,10 @@ namespace Bipolar.SceneManagement.UI
     {
         private void Awake()
         {
-            if (LoadingManager.Instance)
-            {
-                var methodToCall = LoadingManager.Instance.IsLoading ? (System.Action)Show : Hide;
-                methodToCall.Invoke();
-            }
-            LoadingManager.OnLoadingStarted += Show;
-            LoadingManager.OnLoadingEnded += Hide;
+            var methodToCall = SceneLoading.IsLoading ? (System.Action)Show : Hide;
+            methodToCall.Invoke();
+            SceneLoading.OnLoadingStarted += Show;
+            SceneLoading.OnLoadingEnded += Hide;
         }
 
         private void Show() 
@@ -27,8 +24,8 @@ namespace Bipolar.SceneManagement.UI
 
         private void OnDestroy()
         {
-            LoadingManager.OnLoadingStarted -= Show;
-            LoadingManager.OnLoadingEnded -= Hide;
+            SceneLoading.OnLoadingStarted -= Show;
+            SceneLoading.OnLoadingEnded -= Hide;
         }
     }
 }

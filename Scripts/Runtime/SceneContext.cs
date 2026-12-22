@@ -181,7 +181,7 @@ namespace Bipolar.SceneManagement
     {
         public static LoadingOperation Load(this SceneContext context, LoadingStrategy overwriteStrategy = null, bool forced = false)
         {
-            return LoadingManager.LoadContext(context, overwriteStrategy, forced);
+            return SceneLoading.Load(context, overwriteStrategy, forced);
         }
     }
 }

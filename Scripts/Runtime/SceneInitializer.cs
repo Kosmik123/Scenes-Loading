@@ -8,7 +8,7 @@ namespace Bipolar.SceneManagement
 
         protected virtual void Awake()
         {
-            LoadingManager.AddInitializer(this);
+            SceneLoading.AddInitializer(this);
         }
     }
 }
