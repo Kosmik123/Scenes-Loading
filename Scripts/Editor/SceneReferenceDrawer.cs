@@ -4,13 +4,6 @@ using UnityEngine.SceneManagement;
 
 namespace Bipolar.SceneManagement.Editor
 {
-    public class ScenesContextEditor : UnityEditor.Editor
-    {
-        public override void OnInspectorGUI()
-        {
-            base.OnInspectorGUI();
-        }
-    }
 
     [CustomPropertyDrawer(typeof(SceneReference))]
     public class SceneReferenceDrawer : PropertyDrawer
