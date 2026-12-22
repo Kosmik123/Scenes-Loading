@@ -134,7 +134,7 @@ namespace Bipolar.SceneManagement
 
         private static IEnumerator LoadingProcessCo(LoadingRequest request, LoadingStrategy strategy, LoadingOperation operation)
         {
-            yield return strategy.ExecuteCo(request);
+            yield return strategy.Execute(request);
 
             initializers.Clear();
             ReportProgress(1f, operation);

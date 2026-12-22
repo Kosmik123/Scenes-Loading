@@ -20,7 +20,7 @@ namespace Bipolar.SceneManagement
             }
         }
 
-        public abstract IEnumerator ExecuteCo(LoadingRequest request);
+        public abstract IEnumerator Execute(LoadingRequest request);
 
         protected static float CalculateWeightedProgress(float diskProgress, float initializationProgress, float diskWeight, float initializationWeight, bool hasDiskWork)
         {
@@ -45,7 +45,7 @@ namespace Bipolar.SceneManagement
         [SerializeField, Min(0f)]
         private float initializationWeight = 0.5f;
 
-        public override IEnumerator ExecuteCo(LoadingRequest request)
+        public override IEnumerator Execute(LoadingRequest request)
         {
             bool hasDiskWork = request.HasDiskWork;
             float diskProgress = hasDiskWork ? 0f : 1f;
@@ -59,16 +59,16 @@ namespace Bipolar.SceneManagement
 
             if (hasDiskWork)
             {
-                yield return request.LoadAndUnloadScenesCo(p =>
+                yield return request.LoadAndUnloadScenes(p =>
                 {
                     diskProgress = p;
                     Report();
                 });
             }
 
-            yield return request.UnloadUnusedAssetsCo();
+            yield return request.UnloadUnusedAssets();
 
-            yield return request.WaitForInitializersCo(p =>
+            yield return request.WaitForInitializers(p =>
             {
                 initializationProgress = p;
                 Report();

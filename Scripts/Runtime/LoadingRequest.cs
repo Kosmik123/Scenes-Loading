@@ -42,31 +42,31 @@ namespace Bipolar.SceneManagement
             return isPersistentPredicate != null && isPersistentPredicate(scene);
         }
 
-        public IEnumerator LoadScenesCo(Action<float> onProgress = null)
+        public IEnumerator LoadScenes(Action<float> onProgress = null)
         {
             var operations = StartLoadOperations();
             yield return WaitForOperationsCo(operations, onProgress);
         }
 
-        public IEnumerator UnloadScenesCo(Action<float> onProgress = null)
+        public IEnumerator UnloadScenes(Action<float> onProgress = null)
         {
             var operations = StartUnloadOperations();
             yield return WaitForOperationsCo(operations, onProgress);
         }
 
-        public IEnumerator LoadAndUnloadScenesCo(Action<float> onProgress = null)
+        public IEnumerator LoadAndUnloadScenes(Action<float> onProgress = null)
         {
             var operations = StartLoadOperations();
             operations.AddRange(StartUnloadOperations());
             yield return WaitForOperationsCo(operations, onProgress);
         }
 
-        public IEnumerator UnloadUnusedAssetsCo()
+        public IEnumerator UnloadUnusedAssets()
         {
             yield return Resources.UnloadUnusedAssets();
         }
 
-        public IEnumerator WaitForInitializersCo(Action<float> onProgress = null)
+        public IEnumerator WaitForInitializers(Action<float> onProgress = null)
         {
             // Wait one frame so newly loaded scene objects can register initializers in Awake.
             yield return null;
