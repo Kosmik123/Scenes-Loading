@@ -15,8 +15,6 @@ namespace Bipolar.SceneManagement
         public static event System.Action OnLoadingEnded;
         public static event System.Action<float> OnLoadingProgressChanged;
 
-        internal static event System.Action OnInstanceCreated;
-
         private static LoadingManager instance;
         public static LoadingManager Instance => instance;
 
@@ -52,8 +50,6 @@ namespace Bipolar.SceneManagement
             {
                 Debug.Log("Creating LoadingManager");
                 new GameObject("Loading Manager").AddComponent<LoadingManager>();
-
-            OnInstanceCreated?.Invoke();
             }
         }
 
@@ -96,7 +92,6 @@ namespace Bipolar.SceneManagement
                 LoadContext(LoadingSettings.Instance.StartingScenesContext, forced: true);
                 return;
             }
-            OnInstanceCreated = null;
 
             isLoading = false;
             progress = 1f;
@@ -321,21 +316,12 @@ namespace Bipolar.SceneManagement
 
         internal static void AddInitializer(IInitializer initializer)
         {
-            if (Instance)
-            {
-                Instance.AddInitializerInternal(initializer);
-            }
-#if UNITY_EDITOR
-            else
-            {
-                OnInstanceCreated += () => Instance.AddInitializerInternal(initializer);
-            }
-#endif
+            instance.AddInitializerInternal(initializer);
         }
 
         private void AddInitializerInternal(IInitializer initializer)
         {
-            if (isLoading == false)
+            if (isLoading == false || initializer == null)
                 return;
 
             initializers.Add(initializer);
