@@ -179,9 +179,9 @@ namespace Bipolar.SceneManagement
 
     public static class ScenesContextExtensions
     {
-        public static void Load(this SceneContext context, LoadingStrategy overwriteStrategy = null, bool forced = false)
+        public static LoadingOperation Load(this SceneContext context, LoadingStrategy overwriteStrategy = null, bool forced = false)
         {
-            LoadingManager.LoadContext(context, overwriteStrategy, forced);
+            return LoadingManager.LoadContext(context, overwriteStrategy, forced);
         }
     }
 }
