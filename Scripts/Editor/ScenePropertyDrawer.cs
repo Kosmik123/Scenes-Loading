@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace Bipolar.SceneManagement.Editor
 {
-    //[CustomPropertyDrawer(typeof(Scene))]
+    [CustomPropertyDrawer(typeof(Scene))]
     public class ScenePropertyDrawer : PropertyDrawer
     {
         private const string SceneHandlePropertyName = "m_Handle";
@@ -15,9 +15,16 @@ namespace Bipolar.SceneManagement.Editor
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             var sceneHandleProperty = property.FindPropertyRelative(SceneHandlePropertyName);
-            int sceneHandle = sceneHandleProperty.intValue;
+            if (sceneHandleProperty == null)
+                return;
+            
+            var sceneHandleValueProperty = sceneHandleProperty.FindPropertyRelative("m_Value");
+            if (sceneHandleValueProperty == null)
+                return;
+
+            var sceneHandle = sceneHandleValueProperty.entityIdValue;
             var sceneName = sceneHandle != 0 ? GetNameMethodInfo.Invoke(default, new object[] { sceneHandle }) as string : "None";
-            EditorGUI.LabelField(position, sceneName);    
+            EditorGUI.LabelField(position, sceneName);
         }
     }
 }
