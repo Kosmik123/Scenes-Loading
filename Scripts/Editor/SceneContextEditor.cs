@@ -18,19 +18,14 @@ namespace Bipolar.SceneManagement.Editor
 
         public override void OnInspectorGUI()
         {
-            if (LoadingSettings.Instance)
+            var settings = LoadingSettings.Instance;
+            bool wasStartingContext = settings.StartingScenesContext == target;
+            bool wantsToBeStartingContext = EditorGUILayout.Toggle("Is Starting Context", wasStartingContext);
+            if (wasStartingContext != wantsToBeStartingContext)
             {
-                bool wasStartingContext = LoadingSettings.Instance.StartingScenesContext == target;
-                bool wantsToBeStartingContext = EditorGUILayout.Toggle("Is Starting Context", wasStartingContext);
-                if (wasStartingContext != wantsToBeStartingContext)
-                {
-                    LoadingSettings.Instance.StartingScenesContext = wantsToBeStartingContext ? (SceneContext)target : null;
-                    EditorUtility.SetDirty(LoadingSettings.Instance);
-                }
-            }
-            else
-            {
-                EditorGUILayout.HelpBox("LoadingSettings asset is missing", MessageType.Error);
+                Undo.RecordObject(settings, "Toggle Starting Context");
+                settings.StartingScenesContext = wantsToBeStartingContext ? (SceneContext)target : null;
+                EditorUtility.SetDirty(settings);
             }
 
             base.OnInspectorGUI();

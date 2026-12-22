@@ -45,7 +45,8 @@ namespace Bipolar.SceneManagement
             get
             {
 #if UNITY_EDITOR
-                if (scenesData == null || scenesData.Length != scenes.Length)
+                int expectedCount = scenes != null ? scenes.Length : 0;
+                if (scenesData == null || scenesData.Length != expectedCount)
                     SerializeScenesIndices();
 #endif
                 return scenesData;
@@ -67,43 +68,44 @@ namespace Bipolar.SceneManagement
         [ContextMenu("Validate Scenes")]
         public void SerializeScenesIndices()
         {
-            var scenesList = new List<SceneReference>(scenes);
-            var sceneDataList = new List<SceneData>();
-
-            for (int i = scenesList.Count - 1; i >= 0; i--)
+            if (scenes == null)
             {
-                var data = scenesList[i];
-                if (data.Scene == null)
+                scenesData = System.Array.Empty<SceneData>();
+                return;
+            }
+
+            var sceneDataList = new List<SceneData>(scenes.Length);
+            for (int i = 0; i < scenes.Length; i++)
+            {
+                var data = scenes[i];
+                if (data == null || data.Scene == null)
                 {
-                    Debug.LogWarning("Scene cannot be null");
+                    Debug.LogWarning($"Scene reference at index {i} in '{name}' cannot be null.", this);
                     continue;
                 }
 
                 int buildIndex = GetSceneIndex(data.Scene);
                 if (buildIndex == 0)
                 {
-                    Debug.LogWarning("Scene with index 0 is init scene and will be always loaded!");
+                    Debug.LogWarning($"Scene '{data.Scene.name}' has build index 0 (init scene) and is always loaded.", this);
                     continue;
                 }
-                else if (buildIndex < 0)
+
+                if (buildIndex < 0)
                 {
-                    Debug.LogWarning($"Scene {data.Scene.name} is not added in Build Settings");
+                    Debug.LogWarning($"Scene '{data.Scene.name}' is not added to Build Settings.", this);
                     continue;
                 }
 
                 sceneDataList.Add(new SceneData(buildIndex/*, data.LocalPhysicsMode */));
             }
 
-            sceneDataList.Reverse();
-
-            scenes = scenesList.ToArray();
             scenesData = sceneDataList.ToArray();
 
             static int GetSceneIndex(UnityEditor.SceneAsset scene)
             {
                 string fullPath = UnityEditor.AssetDatabase.GetAssetPath(scene);
-                int index = SceneUtility.GetBuildIndexByScenePath(fullPath);
-                return index;
+                return SceneUtility.GetBuildIndexByScenePath(fullPath);
             }
         }
 
