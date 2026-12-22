@@ -181,25 +181,6 @@ namespace Bipolar.SceneManagement
             return true;
         }
 
-        private IEnumerator LoadContextUsingStrategy(SceneContext context, LoadingStrategy strategy)
-        {
-            progress = 0f;
-            isLoading = true;
-            OnLoadingStarted?.Invoke();
-
-            currentContext = context;
-
-            foreach (float stepProgress in strategy.LoadContext(context))
-            {
-                progress = stepProgress;
-                yield return null;
-            }
-
-            progress = 1f;
-            isLoading = false;
-            OnLoadingEnded?.Invoke();
-        }
-
         private static void GetScenesDiff(SceneContext newContext, List<Scene> scenesToUnload, List<int> scenesToLoadIndices)
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
