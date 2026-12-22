@@ -20,73 +20,56 @@ namespace Bipolar.SceneManagement
         private static LoadingManager instance;
         public static LoadingManager Instance => instance;
 
+        [Header("States")]
         [SerializeField]
 #if NAUGHTY_ATTRIBUTES
-        [NaughtyAttributes.ReadOnly] 
+        [NaughtyAttributes.ReadOnly]
 #endif
         private bool isLoading;
         public bool IsLoading => isLoading;
 
         [SerializeField]
 #if NAUGHTY_ATTRIBUTES
-        [NaughtyAttributes.ReadOnly] 
+        [NaughtyAttributes.ReadOnly]
 #endif
         private float progress;
-        public static float Progress => Instance ? Instance.progress : 0;
+        public static float Progress => instance ? instance.progress : 0f;
 
         [SerializeField]
 #if NAUGHTY_ATTRIBUTES
-        [NaughtyAttributes.ReadOnly] 
+        [NaughtyAttributes.ReadOnly]
 #endif
         private SceneContext currentContext;
         public SceneContext CurrentContext => currentContext;
 
-        [SerializeField]
-#if NAUGHTY_ATTRIBUTES
-        [NaughtyAttributes.ReadOnly] 
-#endif
-        private List<Scene> currentlyLoadedScenes = new List<Scene>();
-
-        // should this be in a different class?
         private readonly List<AsyncOperation> sceneLoadOperations = new List<AsyncOperation>();
         private readonly List<IInitializer> initializers = new List<IInitializer>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateLoadingManager()
         {
-            Debug.Log("Creating LoadingManager");
             if (instance == null)
+            {
+                Debug.Log("Creating LoadingManager");
                 new GameObject("Loading Manager").AddComponent<LoadingManager>();
 
             OnInstanceCreated?.Invoke();
+            }
         }
 
         private void Awake()
         {
-            if (Instance == null)
+            if (instance == null)
             {
-                MakeSingleton();
+                instance = this;
+                isLoading = false;
+                progress = 1f;
+                DontDestroyOnLoad(gameObject);
             }
-            else if (Instance != this)
+            else if (instance != this)
             {
                 Destroy(gameObject);
-                return;
             }
-
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-            {
-                var scene = SceneManager.GetSceneAt(i);
-                if (scene.isLoaded)
-                    currentlyLoadedScenes.Add(scene);
-            }
-        }
-
-        private void MakeSingleton()
-        {
-            instance = this;
-            isLoading = false;
-            progress = 1;
-            DontDestroyOnLoad(this);
         }
 
         private void Start()
@@ -95,27 +78,29 @@ namespace Bipolar.SceneManagement
             {
                 SceneManager.LoadSceneAsync(0, LoadSceneMode.Additive).completed += operation =>
                 {
-                    int loadedSceneCount = GetFullyLoadedScenesCount();
-                    currentlyLoadedScenes.Add(SceneManager.GetSceneAt(loadedSceneCount - 1));
 #if UNITY_EDITOR
                     LoadPlayModeContext();
 #endif
                 };
             }
-            else if (SceneManager.sceneCount == 1) // starting from InitScene
+            else if (SceneManager.sceneCount == 1)
             {
-                if (LoadingSettings.Instance && LoadingSettings.Instance.StartingScenesContext)
-                {
-                    LoadContext(LoadingSettings.Instance.StartingScenesContext, forced: true);
-                }
-                else
-                {
-                    isLoading = false;
-                    progress = 1;
-                    OnLoadingEnded?.Invoke();
-                }
+                StartInitialContext();
+            }
+        }
+
+        private void StartInitialContext()
+        {
+            if (LoadingSettings.Instance && LoadingSettings.Instance.StartingScenesContext)
+            {
+                LoadContext(LoadingSettings.Instance.StartingScenesContext, forced: true);
+                return;
             }
             OnInstanceCreated = null;
+
+            isLoading = false;
+            progress = 1f;
+            OnLoadingEnded?.Invoke();
         }
 
 #if UNITY_EDITOR
@@ -128,19 +113,6 @@ namespace Bipolar.SceneManagement
         }
 #endif
 
-        private int GetFullyLoadedScenesCount()
-        {
-#if UNITY_2022_2_OR_NEWER
-            return SceneManager.loadedSceneCount;
-#else
-            int count = 0;
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isLoaded)
-                    count++;
-            return count;
-#endif
-        }
-
         public bool IsInitSceneLoaded()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
@@ -152,10 +124,28 @@ namespace Bipolar.SceneManagement
 
         public static bool LoadContext(SceneContext context, LoadingStrategy overwriteStrategy = null, bool forced = false)
         {
-            if (forced == false && Instance.currentContext == context)
+            if (instance == null)
+            {
+                Debug.LogError("LoadingManager instance is missing.");
+                return false;
+            }
+
+            if (context == null)
+            {
+                Debug.LogWarning("Cannot load null SceneContext.");
+                return false;
+            }
+
+            if (context.Scenes == null || context.Scenes.Count == 0)
+            {
+                Debug.LogWarning($"SceneContext '{context.name}' has no valid scenes to load.", context);
+                return false;
+            }
+
+            if (forced == false && instance.currentContext == context)
                 return false;
 
-            return Instance.LoadContextInternal(context, overwriteStrategy);
+            return instance.LoadContextInternal(context, overwriteStrategy);
         }
 
         private bool LoadContextInternal(SceneContext context, LoadingStrategy loadingStrategy)
@@ -163,7 +153,7 @@ namespace Bipolar.SceneManagement
             enabled = true;
             if (isLoading)
             {
-                Debug.LogWarning("Loading Manager is already loading a context!");
+                Debug.LogWarning("Loading Manager is already loading a context!", gameObject);
                 return false;
             }
 
@@ -173,36 +163,29 @@ namespace Bipolar.SceneManagement
                 loadingStrategy = LoadingStrategy.Default;
 
             isLoading = true;
-            progress = 0;
+            progress = 0f;
+            currentContext = context;
 
             OnLoadingStarted?.Invoke();
-            currentContext = context;
+            OnLoadingProgressChanged?.Invoke(progress);
 
             var scenesToUnload = new List<Scene>();
             var scenesToLoadIndices = new List<int>();
-            GetScenesToUnload(context, scenesToUnload, scenesToLoadIndices);
+            GetScenesDiff(context, scenesToUnload, scenesToLoadIndices);
 
             sceneLoadOperations.Clear();
             for (int i = 0; i < scenesToLoadIndices.Count; i++)
             {
-                int loadedSceneIndex = scenesToLoadIndices[i];
-                var loadingOperation = SceneManager.LoadSceneAsync(loadedSceneIndex, new LoadSceneParameters(LoadSceneMode.Additive));
-                sceneLoadOperations.Add(loadingOperation);
-                loadingOperation.completed += operation =>
-                {
-                    currentlyLoadedScenes.Add(SceneManager.GetSceneByBuildIndex(loadedSceneIndex));
-                };
+                var loadingOperation = SceneManager.LoadSceneAsync(scenesToLoadIndices[i], new LoadSceneParameters(LoadSceneMode.Additive));
+                if (loadingOperation != null)
+                    sceneLoadOperations.Add(loadingOperation);
             }
 
             for (int i = 0; i < scenesToUnload.Count; i++)
             {
-                var scene = scenesToUnload[i];
-                var unloadingOperation = SceneManager.UnloadSceneAsync(scene);
-                sceneLoadOperations.Add(unloadingOperation);
-                unloadingOperation.completed += operation =>
-                {
-                    currentlyLoadedScenes.Remove(scene);
-                };
+                var unloadingOperation = SceneManager.UnloadSceneAsync(scenesToUnload[i]);
+                if (unloadingOperation != null)
+                    sceneLoadOperations.Add(unloadingOperation);
             }
 
             int activeSceneIndex = currentContext.Scenes[0].BuildIndex;
@@ -213,114 +196,126 @@ namespace Bipolar.SceneManagement
 
         private IEnumerator LoadContextUsingStrategy(SceneContext context, LoadingStrategy strategy)
         {
-            progress = 0;
+            progress = 0f;
             isLoading = true;
             OnLoadingStarted?.Invoke();
 
             currentContext = context;
 
-            foreach (var progress in strategy.LoadContext(context))
+            foreach (float stepProgress in strategy.LoadContext(context))
             {
-                this.progress = progress;
+                progress = stepProgress;
                 yield return null;
             }
 
-            progress = 1;
+            progress = 1f;
             isLoading = false;
             OnLoadingEnded?.Invoke();
         }
 
-        private void GetScenesToUnload<TIntList>(SceneContext newContext, List<Scene> scenesToUnload, TIntList scenesToLoadIndices)
-            where TIntList : IList<int>
+        private static void GetScenesDiff(SceneContext newContext, List<Scene> scenesToUnload, List<int> scenesToLoadIndices)
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
-                int buildIndex = scene.buildIndex;
-                if (buildIndex > 0) // greater than 0, because currently Init scene will be always loaded (it probably change in the future)
+                if (scene.buildIndex > 0)
                     scenesToUnload.Add(scene);
             }
 
             for (int i = 0; i < newContext.Scenes.Count; i++)
             {
-                var scene = newContext.Scenes[i];
-                int index = scenesToUnload.FindIndex(s => s.buildIndex == scene.BuildIndex);
+                var sceneData = newContext.Scenes[i];
+                int index = scenesToUnload.FindIndex(s => s.buildIndex == sceneData.BuildIndex);
                 if (index >= 0)
-                {
                     scenesToUnload.RemoveAt(index);
-                }
                 else
-                {
-                    scenesToLoadIndices.Add(scene.BuildIndex);
-                }
+                    scenesToLoadIndices.Add(sceneData.BuildIndex);
             }
         }
 
         private IEnumerator LoadingProcessCo(int activeSceneIndex)
         {
-            yield return LoadScenesFromDisk();
-            Resources.UnloadUnusedAssets();
-            yield return InitializeScenes();
+            yield return LoadScenesFromDiskCo();
+            yield return Resources.UnloadUnusedAssets();
+            yield return InitializeScenesCo();
 
             initializers.Clear();
-            progress = 1;
+            progress = 1f;
             OnLoadingProgressChanged?.Invoke(progress);
 
-            for (int i = 0; i < currentlyLoadedScenes.Count; i++)
-            {
-                if (currentlyLoadedScenes[i].buildIndex == activeSceneIndex)
-                {
-                    SceneManager.SetActiveScene(currentlyLoadedScenes[i]);
-                    break;
-                }
-            }
+            var activeScene = SceneManager.GetSceneByBuildIndex(activeSceneIndex);
+            if (activeScene.IsValid() && activeScene.isLoaded)
+                SceneManager.SetActiveScene(activeScene);
 
             isLoading = false;
             OnLoadingEnded?.Invoke();
         }
 
-        private IEnumerator LoadScenesFromDisk()
+        private IEnumerator LoadScenesFromDiskCo()
         {
+            int operationsCount = sceneLoadOperations.Count;
+            if (operationsCount == 0)
+            {
+                progress = 0.5f;
+                OnLoadingProgressChanged?.Invoke(progress);
+                yield break;
+            }
+
             bool isDone = false;
             while (isDone == false)
             {
                 yield return null;
                 isDone = true;
 
-                float scenesLoadProgress = 0;
-                int scenesCount = sceneLoadOperations.Count;
-                for (int i = 0; i < scenesCount; i++)
+                float totalProgress = 0f;
+                for (int i = 0; i < operationsCount; i++)
                 {
                     var operation = sceneLoadOperations[i];
-                    scenesLoadProgress += operation.progress;
+                    totalProgress += operation.progress;
                     isDone = isDone && operation.isDone;
                 }
-                scenesLoadProgress /= scenesCount;
-                progress = scenesLoadProgress / 2;
+
+                progress = (totalProgress / operationsCount) * 0.5f;
                 OnLoadingProgressChanged?.Invoke(progress);
             }
         }
 
-        private IEnumerable InitializeScenes()
+        private IEnumerator InitializeScenesCo()
         {
+            // Wait one frame so newly loaded scene objects can register initializers in Awake.
+            yield return null;
+
+            if (initializers.Count == 0)
+            {
+                progress = 1f;
+                OnLoadingProgressChanged?.Invoke(progress);
+                yield break;
+            }
+
             bool isDone = false;
             while (isDone == false)
             {
-                yield return null;
                 isDone = true;
+                float totalProgress = 0f;
+                int validCount = 0;
 
-                int initializersCount = initializers.Count;
-                float initializationProgress = 0;
-                for (int i = 0; i < initializersCount; i++)
+                for (int i = 0; i < initializers.Count; i++)
                 {
                     var initializer = initializers[i];
-                    initializationProgress += initializer.InitializationProgress;
+                    if (initializer == null || (initializer is UnityEngine.Object unityObj && unityObj == null))
+                        continue;
+
+                    validCount++;
+                    totalProgress += Mathf.Clamp01(initializer.InitializationProgress);
                     isDone = isDone && initializer.IsInitialized;
                 }
-                initializationProgress /= initializersCount;
 
-                progress = 0.5f + initializationProgress / 2;
+                float normalizedProgress = validCount > 0 ? totalProgress / validCount : 1f;
+                progress = 0.5f + normalizedProgress * 0.5f;
                 OnLoadingProgressChanged?.Invoke(progress);
+
+                if (isDone == false)
+                    yield return null;
             }
         }
 
