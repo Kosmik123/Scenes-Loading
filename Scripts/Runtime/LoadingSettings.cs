@@ -2,7 +2,6 @@
 
 namespace Bipolar.SceneManagement
 {
-    [CreateAssetMenu(menuName = Paths.Root + AssetName, fileName = AssetName)]
     public sealed class LoadingSettings : ScriptableObject
     {
         public const string AssetName = nameof(LoadingSettings);
@@ -87,13 +86,6 @@ namespace Bipolar.SceneManagement
             {
                 Debug.Log(AssetName + " loaded");
                 instance = this;
-            }
-            else if (instance != this)
-            {
-                if (Application.isPlaying)
-                    Destroy(this);
-                else
-                    DestroyImmediate(this);
             }
         }
 
