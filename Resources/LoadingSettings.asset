@@ -15,9 +15,7 @@ MonoBehaviour:
   loadingStrategy:
     use: 0
     _value: {fileID: 0}
-  globalScenesContext:
-    use: 0
-    _value: {fileID: 0}
+  keepBootLoaded: 1
   startingScenesContext:
-    use: 1
+    use: 0
     _value: {fileID: 11400000, guid: 126511bf42314f947a66ecd90058ec22, type: 2}
