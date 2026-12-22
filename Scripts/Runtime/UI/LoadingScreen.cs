@@ -8,27 +8,27 @@ namespace Bipolar.SceneManagement.UI
         {
             if (LoadingManager.Instance)
             {
-                var methodToCall = LoadingManager.Instance.IsLoading ? (System.Action)OnLoadingStarted : OnLoadingEnded;
+                var methodToCall = LoadingManager.Instance.IsLoading ? (System.Action)Show : Hide;
                 methodToCall.Invoke();
             }
-            LoadingManager.OnLoadingStarted += OnLoadingStarted;
-            LoadingManager.OnLoadingEnded += OnLoadingEnded;
+            LoadingManager.OnLoadingStarted += Show;
+            LoadingManager.OnLoadingEnded += Hide;
         }
 
-        private void OnLoadingStarted() 
+        private void Show() 
         {
             gameObject.SetActive(true);    
         }
 
-        private void OnLoadingEnded() 
+        private void Hide() 
         {
             gameObject.SetActive(false);    
         }
 
         private void OnDestroy()
         {
-            LoadingManager.OnLoadingStarted -= OnLoadingStarted;
-            LoadingManager.OnLoadingEnded -= OnLoadingEnded;
+            LoadingManager.OnLoadingStarted -= Show;
+            LoadingManager.OnLoadingEnded -= Hide;
         }
     }
 }

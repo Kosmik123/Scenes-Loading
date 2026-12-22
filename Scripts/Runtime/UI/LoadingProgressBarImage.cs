@@ -3,32 +3,24 @@ using UnityEngine.UI;
 
 namespace Bipolar.SceneManagement.UI
 {
-    public class LoadingProgressBarImage : MonoBehaviour
+    public class LoadingProgressBarImage : LoadingProgressBar
     {
         [SerializeField]
         private Image progressBar;
 
-        private float targetProgress;
-
-        private void OnEnable()
+        protected override float CurrentProgress
         {
-            progressBar.fillAmount = targetProgress = LoadingManager.Progress;
-            LoadingManager.OnLoadingProgressChanged += OnLoadingProgressChanged;
+            get => progressBar ? progressBar.fillAmount : 0f;
+            set
+            {
+                if (progressBar)
+                    progressBar.fillAmount = value;
+            }
         }
 
-        private void Update()
+        private void Reset()
         {
-            progressBar.fillAmount = Mathf.MoveTowards(progressBar.fillAmount, targetProgress, Time.deltaTime);
-        }
-
-        private void OnLoadingProgressChanged(float progress)
-        {
-            targetProgress = progress;
-        }
-
-        private void OnDisable()
-        {
-            LoadingManager.OnLoadingProgressChanged -= OnLoadingProgressChanged;
+            progressBar = GetComponentInChildren<Image>();
         }
     }
 }
