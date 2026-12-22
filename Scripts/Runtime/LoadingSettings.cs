@@ -51,26 +51,15 @@ namespace Bipolar.SceneManagement
 
         private static void EnsureSettingsExist()
         {
+            if (instance)
+                return;
+
+            instance = Resources.Load<LoadingSettings>(AssetName);
             if (instance == null)
             {
-                Debug.Log(AssetName + " missing. Loading from Resources");
-                var settingsRequest = Resources.LoadAsync<LoadingSettings>(AssetName);
-                if (settingsRequest != null)
-                {
-                    settingsRequest.completed += operation =>
-                    {
-                        if (settingsRequest.asset is LoadingSettings settings)
-                        {
-                            instance = settings;
-                        }
-                    };
-                }
-                else
-                {
-                    Debug.Log("No LoadingSettings in Resources. Creating empty settings");
-                    instance = CreateInstance<LoadingSettings>();
-                    instance.name = AssetName;
-                }
+                Debug.Log("No LoadingSettings in Resources. Creating empty settings");
+                instance = CreateInstance<LoadingSettings>();
+                instance.name = AssetName;
             }
         }
 
@@ -88,12 +77,12 @@ namespace Bipolar.SceneManagement
 
         private void OnEnable()
         {
-            if (Instance == null)
+            if (instance == null)
             {
                 Debug.Log(AssetName + " loaded");
                 instance = this;
             }
-            else if (Instance != this)
+            else if (instance != this)
             {
                 if (Application.isPlaying)
                     Destroy(this);
