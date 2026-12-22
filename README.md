@@ -1,33 +1,98 @@
-# Bipolar Scene Management (or Scenes Loading)
-[![Unity 2020.4+](https://img.shields.io/badge/unity-2020.4%2B-blue.svg)](https://unity3d.com/get-unity/download)
+# Bipolar Scene Management
+
+[![Unity 2020.3+](https://img.shields.io/badge/unity-2020.3%2B-blue.svg)](https://unity3d.com/get-unity/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://opensource.org/license/mit)
 
-**Bipolar Scene Management (or Scenes Loading, the official name is not decided yet)** is a system for managing scenes in easier and more relevant way than default Unity solution. The whole system is based on ScenesContexts which represent multiple scenes loaded together. 
+Scene management system for Unity based on `SceneContext` assets, a persistent Boot scene, customizable loading strategies, async `LoadingOperation` handles, and scene initializers.
 
-## Problems solved by the system  
-Bipolar Scene Management addresses a few problems with Unity scenes loading.  
+## Requirements
+
+- Unity `2020.3+`
+- Optional: `com.dbrizov.naughtyattributes` (automatically detected via `NAUGHTY_ATTRIBUTES` version define)
+
+## Installation
+
+Add the package to your project (for example under `Assets/Bipolar/Scenes-Loading` or via UPM using `package.json`).
+
+1. Make sure your **Boot** scene is placed at **Build Index 0** in Build Settings.
+2. Open **Project Settings → Bipolar → Scene Management** to create/configure the single `LoadingSettings` asset (saved to `Assets/Resources/LoadingSettings.asset`).
+3. Create `SceneContext` assets via **Create → Bipolar → Scene Management → Scene Context** and assign scenes from Build Settings (index `> 0`).
+4. Select your initial context and toggle **Is Starting Context** (or assign it in `LoadingSettings`).
+
+## Quick Start
+
+```csharp
+using Bipolar.SceneManagement;
+using UnityEngine;
+
+public class LevelTrigger : MonoBehaviour
+{
+    [SerializeField]
+    private SceneContext targetContext;
+
+    public async void LoadLevel()
+    {
+        var result = await SceneLoading.Load(targetContext);
+        if (result == LoadingResult.Loaded)
+            Debug.Log("Context loaded.");
+    }
+}
+```
+
+The same call also works as a coroutine (`yield return targetContext.Load();`) or with `operation.OnCompleted += ...`.
+
+### Playing from a scene in the editor
+
+When you press Play in a scene other than Boot (build index `0`), the module loads Boot and then the context containing the active scene. No helper component is needed on the scene.
+
+- The scene-to-context mapping is derived from `SceneContext` assets.
+- If no context contains the scene, the scene is played alongside Boot as-is.
+- If several contexts contain the scene, your personal choice is used; otherwise the first one by asset path. The console logs which context was loaded.
+- To change your personal choice, select a context and press **Use when playing from its scenes**. Choices are stored in `UserSettings/` (per user, not committed).
+
+## Main Components / API
+
+| Type / Member | Description |
+|---------------|-------------|
+| `SceneLoading` | Static facade for loading contexts, querying state (`IsLoading`, `Progress`, `CurrentContext`, `IsBootSceneLoaded()`), and subscribing to `OnLoadingStarted`, `OnLoadingEnded`, `OnLoadingProgressChanged`. |
+| `LoadingOperation` | Handle returned by `SceneLoading.Load(...)`. Supports `yield return` (`CustomYieldInstruction`), `await` (`GetAwaiter()`), `IsDone`, `Progress`, `Result` (`LoadingResult`), and `OnCompleted`. |
+| `LoadingResult` | Outcome enum: `Pending`, `Loaded`, `AlreadyLoaded`, `Busy`, `InvalidContext`. |
+| `SceneContext` | `ScriptableObject` listing scenes loaded together. The first scene becomes the active scene. Includes `context.Load(...)` extension method. |
+| `LoadingSettings` | Singleton settings asset edited via **Project Settings → Bipolar → Scene Management** (`KeepBootLoaded`, `StartingScenesContext`, `LoadingStrategy`). |
+| `LoadingStrategy` | Abstract `ScriptableObject` defining transition order via `ExecuteCo(LoadingRequest)`. |
+| `DefaultLoadingStrategy` | Default strategy: load and unload in parallel → `UnloadUnusedAssets` → wait for initializers → set active scene. Uses configurable phase weights. |
+| `LoadingRequest` | Passed to `LoadingStrategy.ExecuteCo`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScenesCo`, `UnloadScenesCo`, `LoadAndUnloadScenesCo`, `UnloadUnusedAssetsCo`, `WaitForInitializersCo`, `SetActiveScene`, `ReportProgress`). |
+| `IInitializer` / `SceneInitializer` | Interface and base `MonoBehaviour` that automatically registers itself with `SceneLoading` in `Awake` to report initialization progress. |
+| `DelaySceneInitializer` | Example `SceneInitializer` that waits for a configurable duration. |
+| `LoadingScreen` | UI component that activates/deactivates its `GameObject` based on `SceneLoading.IsLoading` and loading events. |
+| `LoadingProgressBar` / `Image` / `Slider` | UI progress bar base and implementations driven by `SceneLoading.Progress` and `OnLoadingProgressChanged` using unscaled time. |
+
+## Notes
+
+- Keep the Boot scene (build index `0`) lightweight. Never add it to a `SceneContext`.
+- `LoadingSettings` enforces a single asset per project; duplicating it logs an error in the Console.
+- `SceneLoading.Load(...)` never returns `null` — inspect `LoadingOperation.Result` to distinguish `Loaded`, `AlreadyLoaded`, `Busy`, and `InvalidContext`.
+- `LoadingStrategy` cannot unload persistent scenes (`IsPersistent(scene)` is controlled by `LoadingSettings.KeepBootLoaded`).
+- Folder structure uses flat `Scripts/Runtime/` (single runtime assembly) and `Scripts/Editor/` (editor assembly).
+
+## Problems solved by the system
+
+Bipolar Scene Management addresses a few problems with Unity scenes loading.
 
 ### Game lag while loading first scene after splash screen
-This problem is quite common and have been seen in many games. By default the first scene starts loading asynchronously while splash screen is visible. However, often the scene is so big that the loading duration exceeds splash screen duration. This can happen when objects in the scene reference many big assets such as textures or meshes. Loading them from the disk to RAM might take a while. 
 
-That's where this module becomes handy. In Bipolar Scene Management the first scene (with build index = 0) is considered Init or Main scene. It is always active and is never unloaded. It discourages developer from containing big assets within the scene and encourages to make it as small as possible, making loading it quick.
+This problem is quite common and has been seen in many games. By default the first scene starts loading asynchronously while the splash screen is visible. However, often the scene is so big that the loading duration exceeds splash screen duration. This can happen when objects in the scene reference many big assets such as textures or meshes. Loading them from disk to RAM might take a while.
 
-### Error-prone managing of scene paths and build indices  
-While writing scene changing scripts developers often encounter several problems with scene build indices and paths. If loading scenes by scene path, paths need to be cached somewhere as readonly strings and in case of changing scene directory these cached paths have to be changed as well. If scenes are loaded by index, these indices might also change when scenes are reordered in Build Settings. Developers need to remember about all these changes and dependencies, which makes handling scenes prone to errors. 
+That's where this module becomes handy. In Bipolar Scene Management the first scene (with build index `0`) is the **Boot** scene. By default (`KeepBootLoaded`), it stays loaded while switching contexts. This discourages putting big assets in it and keeps initial loading fast.
 
-To solve these problems (any a few more) ScenesContexts where introduced. Scenes contexts takes away the responsibility of remembering scene paths and build indices from developers and ensure these values are always correctly set. Instead of loading scene by path or build index, developers load scenes context and all referenced scenes are loaded properly even if path or build index were changed.
+### Error-prone managing of scene paths and build indices
+
+While writing scene changing scripts, developers often encounter problems with scene build indices and paths. If loading scenes by path, paths need to be cached somewhere as readonly strings and updated whenever a scene is moved. If scenes are loaded by index, these indices change when scenes are reordered in Build Settings.
+
+To solve these problems, `SceneContext` assets were introduced. A `SceneContext` removes the responsibility of tracking scene paths and build indices from developers and ensures these values stay valid. Instead of loading scenes by path or build index, developers load a `SceneContext` and all referenced scenes are handled properly even if paths or build indices change.
 
 ## Additional helpful features
-Bipolar Scene Management also add some features that are often useful while managing scenes in games:
-1) Always loaded main scene which can contain persistent player data
-2) Tracking of scene loading progress (both reading from disk and loading scene subsystems)
-3) Loading screen which is visible while changing scenes (optional feature)
 
-
-## Playing from a scene in the editor
-When you press Play in a scene other than Boot (build index 0), the module loads Boot and then the context that contains the open scene. There is nothing to add to the scene.
-
-- The scene-to-context mapping is derived from the contexts themselves (a context knows its scenes).
-- No context contains the scene: the scene is played as it is, together with Boot.
-- Several contexts contain the scene: your personal choice is used, otherwise the first one by asset path. The console says which one was loaded.
-- To change the choice, select a context and press **Use when playing from its scenes**. The choice is stored in `UserSettings/` (per user, not committed).
+1. Optional always-loaded **Boot** scene (`KeepBootLoaded`) which can hold persistent player data.
+2. Tracking of scene loading progress (both reading from disk and scene initialization).
+3. Optional loading screen and progress bar components driven by `SceneLoading` events.
