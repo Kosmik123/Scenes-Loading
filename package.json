@@ -1,0 +1,18 @@
+{
+    "name": "com.bipolar.scene-management",
+    "version": "1.0.0",
+    "displayName": "Bipolar Scene Management",
+    "description": "Scene management system for Unity based on SceneContext assets, persistent Boot scene, customizable loading strategies, async loading operations, and scene initializers.",
+    "unity": "2020.3",
+    "license": "MIT",
+    "author": {
+        "name": "Bipolar Games"
+    },
+    "keywords": [
+        "unity",
+        "scene",
+        "scene-management",
+        "loading",
+        "context"
+    ]
+}
