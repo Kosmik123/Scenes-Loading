@@ -6,18 +6,18 @@ namespace Bipolar.SceneManagement.Editor
 {
     internal sealed class SceneContextsBeforeBuildValidator : IPreprocessBuildWithReport
     {
-        public int callbackOrder => default;
+        public int callbackOrder => 0;
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            string filter = $"t:{typeof(SceneContext).Name}";
+            string filter = $"t:{nameof(SceneContext)}";
             var allContextsGuids = AssetDatabase.FindAssets(filter);
-            foreach (var guid in allContextsGuids)
+            foreach (string guid in allContextsGuids)
             {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                var scenesContext = AssetDatabase.LoadAssetAtPath<SceneContext>(path);
-                if (scenesContext)
-                    scenesContext.SerializeScenesIndices();
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var sceneContext = AssetDatabase.LoadAssetAtPath<SceneContext>(path);
+                if (sceneContext)
+                    sceneContext.SerializeScenesIndices();
             }
         }
     }
