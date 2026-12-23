@@ -58,7 +58,7 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 | `LoadingOperation` | Handle returned by `SceneLoading.Load(...)`. Supports `yield return` (`CustomYieldInstruction`), `await` (`GetAwaiter()`), `IsDone`, `Progress`, `Result` (`LoadingResult`), and `OnCompleted`. |
 | `LoadingResult` | Outcome enum: `Pending`, `Loaded`, `AlreadyLoaded`, `Busy`, `InvalidContext`. |
 | `SceneContext` | `ScriptableObject` listing scenes loaded together, plus optional `Includes` (other `SceneContext` assets flattened at runtime with deduplication and cycle detection). The first own scene (or first included if none) becomes the active scene. Includes `context.Load(...)` extension method. |
-| `LoadingSettings` | Singleton settings asset edited via **Project Settings → Bipolar → Scene Management** (`KeepBootLoaded`, `StartingScenesContext`, `LoadingStrategy`). |
+| `LoadingSettings` | Singleton settings asset edited via **Project Settings → Bipolar → Scene Management** (`KeepBootLoaded`, `GlobalScenesContext`, `StartingScenesContext`, `LoadingStrategy`). |
 | `LoadingStrategy` | Abstract `ScriptableObject` defining transition order via `Execute(LoadingRequest)`. |
 | `DefaultLoadingStrategy` | Default strategy: load and unload in parallel → `UnloadUnusedAssets` → wait for initializers → set active scene. Uses configurable phase weights. |
 | `LoadingRequest` | Passed to `LoadingStrategy.Execute`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScenes`, `UnloadScenes`, `LoadAndUnloadScenes`, `UnloadUnusedAssets`, `WaitForInitializers`, `SetActiveScene`, `ReportProgress`). |
@@ -72,7 +72,7 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 - Keep the Boot scene (build index `0`) lightweight. Never add it to a `SceneContext`.
 - `LoadingSettings` enforces a single asset per project; duplicating it logs an error in the Console.
 - `SceneLoading.Load(...)` never returns `null` — inspect `LoadingOperation.Result` to distinguish `Loaded`, `AlreadyLoaded`, `Busy`, and `InvalidContext`.
-- `LoadingStrategy` cannot unload persistent scenes (`IsPersistent(scene)` is controlled by `LoadingSettings.KeepBootLoaded`).
+- `LoadingStrategy` cannot unload persistent scenes (`IsPersistent(scene)` is controlled by `LoadingSettings.KeepBootLoaded` and `LoadingSettings.GlobalScenesContext`).
 - Folder structure uses flat `Scripts/Runtime/` (single runtime assembly) and `Scripts/Editor/` (editor assembly).
 
 ## Problems solved by the system

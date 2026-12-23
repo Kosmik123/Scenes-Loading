@@ -17,11 +17,10 @@ namespace Bipolar.SceneManagement
         private bool keepBootLoaded = true;
         public bool KeepBootLoaded => keepBootLoaded;
 
-        // TODO: Implement
-        //[SerializeField]
-        //[Tooltip("If not set: Boot scene will be always loaded.\nIf set: global context scenes will be always loaded.")]
-        //private Optional<SceneContext> globalScenesContext;
-        //public SceneContext GlobalScenesContext => globalScenesContext; 
+        [SerializeField]
+        [Tooltip("If set, scenes from this context (including its Includes) are loaded after Boot and stay loaded while switching contexts.")]
+        private Optional<SceneContext> globalScenesContext;
+        public SceneContext GlobalScenesContext => globalScenesContext;
 
         [SerializeField]
         [Tooltip("If not set: no context will be loaded on game start.\nIf set: starting context will be loaded on game start.")]

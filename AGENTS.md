@@ -22,4 +22,4 @@
 - Do not create multiple `LoadingSettings` assets; edit the single asset via **Project Settings → Bipolar → Scene Management**.
 - Do not assume `LoadingOperation.IsDone == true` means the context loaded successfully — check `LoadingOperation.Result` (`Loaded` vs `AlreadyLoaded`, `Busy`, `InvalidContext`).
 - Do not cache or reuse a `LoadingRequest` outside `LoadingStrategy.Execute`.
-- Do not attempt to unload persistent scenes from a custom `LoadingStrategy`; persistence is controlled by `LoadingSettings`, not strategies.
+- Do not attempt to unload persistent scenes from a custom `LoadingStrategy`; persistence is controlled by `LoadingSettings` (`KeepBootLoaded` and `GlobalScenesContext`), not strategies.
