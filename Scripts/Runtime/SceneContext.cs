@@ -8,8 +8,8 @@ namespace Bipolar.SceneManagement
     [System.Serializable]
     public class SceneReference
     {
-        public UnityEditor.SceneAsset Scene;
-        public LocalPhysicsMode LocalPhysicsMode;
+        public UnityEditor.SceneAsset scene;
+        public LocalPhysicsMode localPhysicsMode;
     }
 #endif
 
@@ -46,17 +46,17 @@ namespace Bipolar.SceneManagement
             return mode;
         }
 
-        public bool Equals(SceneData other)
+        public readonly bool Equals(SceneData other)
         {
             return BuildIndex == other.BuildIndex && LocalPhysicsMode == other.LocalPhysicsMode;
         }
 
-        public override bool Equals(object obj)
+        public readonly override bool Equals(object obj)
         {
             return obj is SceneData other && Equals(other);
         }
 
-        public override int GetHashCode()
+        public readonly override int GetHashCode()
         {
             unchecked
             {
@@ -156,8 +156,8 @@ namespace Bipolar.SceneManagement
                 yield break;
 
             foreach (var reference in scenes)
-                if (reference != null && reference.Scene)
-                    yield return reference.Scene;
+                if (reference != null && reference.scene)
+                    yield return reference.scene;
         }
 
         [ContextMenu("Validate Scenes")]
@@ -174,29 +174,29 @@ namespace Bipolar.SceneManagement
             for (int i = 0; i < scenes.Length; i++)
             {
                 var data = scenes[i];
-                if (data == null || data.Scene == null)
+                if (data == null || data.scene == null)
                 {
                     Debug.LogWarning($"Scene reference at index {i} in '{name}' cannot be null.", this);
                     continue;
                 }
 
-                int buildIndex = GetSceneIndex(data.Scene);
+                int buildIndex = GetSceneIndex(data.scene);
                 if (buildIndex == 0)
                 {
-                    Debug.LogWarning($"Scene '{data.Scene.name}' has build index 0 (Boot scene) and is always loaded.", this);
+                    Debug.LogWarning($"Scene '{data.scene.name}' has build index 0 (Boot scene) and is always loaded.", this);
                     continue;
                 }
 
                 if (buildIndex < 0)
                 {
-                    Debug.LogWarning($"Scene '{data.Scene.name}' is not added to Build Settings.", this);
+                    Debug.LogWarning($"Scene '{data.scene.name}' is not added to Build Settings.", this);
                     continue;
                 }
 
-                var sceneData = new SceneData(buildIndex, data.LocalPhysicsMode);
+                var sceneData = new SceneData(buildIndex, data.localPhysicsMode);
                 if (addedScenes.Add(sceneData) == false)
                 {
-                    Debug.LogWarning($"Duplicate scene '{data.Scene.name}' ({data.LocalPhysicsMode}) in '{name}' was ignored.", this);
+                    Debug.LogWarning($"Duplicate scene '{data.scene.name}' ({data.localPhysicsMode}) in '{name}' was ignored.", this);
                     continue;
                 }
 

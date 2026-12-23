@@ -7,7 +7,9 @@ namespace Bipolar.SceneManagement.Editor
     [CustomPropertyDrawer(typeof(SceneReference))]
     public class SceneReferenceDrawer : PropertyDrawer
     {
-        private const string scenePropertyName = "Scene";
+        private const string scenePropertyName = "scene";
+        private const string localPhysicsModePropertyName = "localPhysicsMode";
+
         private readonly float scenePropertyHeight = EditorGUIUtility.singleLineHeight;
         private readonly float physicsPropertyHeight = EditorGUIUtility.singleLineHeight;
         private const float warningHelpboxHeight = 38;
@@ -21,8 +23,11 @@ namespace Bipolar.SceneManagement.Editor
 
             height += scenePropertyHeight + EditorGUIUtility.standardVerticalSpacing;
             var sceneProperty = property.FindPropertyRelative(scenePropertyName);
-            var sceneAsset = sceneProperty.objectReferenceValue as SceneAsset;
 
+            if (property.FindPropertyRelative(localPhysicsModePropertyName) != null)
+                height += physicsPropertyHeight + EditorGUIUtility.standardVerticalSpacing;
+
+            var sceneAsset = sceneProperty.objectReferenceValue as SceneAsset;
             if (sceneAsset == null)
             {
                 height += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
@@ -40,9 +45,6 @@ namespace Bipolar.SceneManagement.Editor
             {
                 height += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
             }
-
-            if (property.FindPropertyRelative("LocalPhysicsMode") != null)
-                height += physicsPropertyHeight + EditorGUIUtility.standardVerticalSpacing;
 
             return height;
         }
@@ -69,7 +71,7 @@ namespace Bipolar.SceneManagement.Editor
                 DrawSceneValidation(ref rect, property, sceneAsset);
 
                 rect.height = physicsPropertyHeight;
-                var physicsProperty = property.FindPropertyRelative("LocalPhysicsMode");
+                var physicsProperty = property.FindPropertyRelative(localPhysicsModePropertyName);
                 if (physicsProperty != null)
                     EditorGUI.PropertyField(rect, physicsProperty);
                 EditorGUI.indentLevel--;
@@ -139,7 +141,7 @@ namespace Bipolar.SceneManagement.Editor
             if (arrayProperty == null || arrayProperty.isArray == false)
                 return false;
 
-            var currentPhysics = property.FindPropertyRelative("LocalPhysicsMode");
+            var currentPhysics = property.FindPropertyRelative(localPhysicsModePropertyName);
             int currentPhysicsMask = currentPhysics != null ? currentPhysics.intValue & 3 : 0;
 
             for (int i = 0; i < currentIndex; i++)
@@ -149,7 +151,7 @@ namespace Bipolar.SceneManagement.Editor
                 if (otherScene != sceneAsset)
                     continue;
 
-                var otherPhysics = other.FindPropertyRelative("LocalPhysicsMode");
+                var otherPhysics = other.FindPropertyRelative(localPhysicsModePropertyName);
                 int otherPhysicsMask = otherPhysics != null ? otherPhysics.intValue & 3 : 0;
                 if (otherPhysicsMask == currentPhysicsMask)
                     return true;

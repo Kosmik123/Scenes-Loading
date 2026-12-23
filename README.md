@@ -48,7 +48,7 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 - The scene-to-context mapping is derived from `SceneContext` assets.
 - If no context contains the scene, the scene is played alongside Boot as-is.
 - If several contexts contain the scene, your personal choice is used; otherwise the first one by asset path. The console logs which context was loaded.
-- To change your personal choice, select a context and press **Use when playing from its scenes**. Choices are stored in `UserSettings/` (per user, not committed).
+- To change your personal choice, open the `SceneContext` Inspector menu (`⋮` or right-click header) and select **Use when playing from its scenes**. Choices are stored in `UserSettings/` (per user, not committed).
 
 ## Main Components / API
 

@@ -21,4 +21,4 @@ MonoBehaviour:
     _value: {fileID: 11400000, guid: 3d0e315e39ae15d4db1d51d85cdf96b5, type: 2}
   startingScenesContext:
     use: 0
-    _value: {fileID: 11400000, guid: 126511bf42314f947a66ecd90058ec22, type: 2}
+    _value: {fileID: 0}
