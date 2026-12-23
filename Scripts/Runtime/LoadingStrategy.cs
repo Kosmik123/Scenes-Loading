@@ -36,7 +36,7 @@ namespace Bipolar.SceneManagement
         }
     }
 
-    [CreateAssetMenu(menuName = Paths.Root + "Default Loading Strategy", fileName = nameof(DefaultLoadingStrategy))]
+    [CreateAssetMenu(menuName = Paths.LoadingStrategy + "Default", fileName = nameof(DefaultLoadingStrategy))]
     public class DefaultLoadingStrategy : LoadingStrategy
     {
         [SerializeField, Min(0f)]
