@@ -36,6 +36,10 @@ namespace Bipolar.SceneManagement.Editor
                 if (sceneIndex < 0)
                     height += addSceneToBuildSettingsButtonHeight + EditorGUIUtility.standardVerticalSpacing;
             }
+            else if (IsDuplicate(property, sceneAsset))
+            {
+                height += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
+            }
 
             if (property.FindPropertyRelative("LocalPhysicsMode") != null)
                 height += physicsPropertyHeight + EditorGUIUtility.standardVerticalSpacing;
@@ -62,7 +66,7 @@ namespace Bipolar.SceneManagement.Editor
                 EditorGUI.ObjectField(rect, sceneProperty);
                 rect.y += scenePropertyHeight + EditorGUIUtility.standardVerticalSpacing;
 
-                DrawSceneValidation(ref rect, sceneAsset);
+                DrawSceneValidation(ref rect, property, sceneAsset);
 
                 rect.height = physicsPropertyHeight;
                 var physicsProperty = property.FindPropertyRelative("LocalPhysicsMode");
@@ -74,7 +78,7 @@ namespace Bipolar.SceneManagement.Editor
             EditorGUI.EndProperty();
         }
 
-        private void DrawSceneValidation(ref Rect rect, SceneAsset sceneAsset)
+        private void DrawSceneValidation(ref Rect rect, SerializedProperty property, SceneAsset sceneAsset)
         {
             if (sceneAsset == null)
             {
@@ -104,7 +108,54 @@ namespace Bipolar.SceneManagement.Editor
                 rect.height = warningHelpboxHeight;
                 EditorGUI.HelpBox(rect, "Scene Build Index = 0. Index 0 is reserved for the Boot scene.", MessageType.Error);
                 rect.y += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
+                return;
             }
+
+            if (IsDuplicate(property, sceneAsset))
+            {
+                rect.height = warningHelpboxHeight;
+                EditorGUI.HelpBox(rect, $"Duplicate scene '{sceneAsset.name}' with the same LocalPhysicsMode.", MessageType.Warning);
+                rect.y += warningHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
+            }
+        }
+
+        private static bool IsDuplicate(SerializedProperty property, SceneAsset sceneAsset)
+        {
+            string path = property.propertyPath;
+            int openBracket = path.LastIndexOf('[');
+            int closeBracket = path.LastIndexOf(']');
+            if (openBracket < 0 || closeBracket <= openBracket)
+                return false;
+
+            string indexText = path.Substring(openBracket + 1, closeBracket - openBracket - 1);
+            if (int.TryParse(indexText, out int currentIndex) == false || currentIndex <= 0)
+                return false;
+
+            int arrayDot = path.LastIndexOf(".Array.data[", System.StringComparison.Ordinal);
+            if (arrayDot < 0)
+                return false;
+
+            var arrayProperty = property.serializedObject.FindProperty(path.Substring(0, arrayDot));
+            if (arrayProperty == null || arrayProperty.isArray == false)
+                return false;
+
+            var currentPhysics = property.FindPropertyRelative("LocalPhysicsMode");
+            int currentPhysicsMask = currentPhysics != null ? currentPhysics.intValue & 3 : 0;
+
+            for (int i = 0; i < currentIndex; i++)
+            {
+                var other = arrayProperty.GetArrayElementAtIndex(i);
+                var otherScene = other.FindPropertyRelative(scenePropertyName)?.objectReferenceValue as SceneAsset;
+                if (otherScene != sceneAsset)
+                    continue;
+
+                var otherPhysics = other.FindPropertyRelative("LocalPhysicsMode");
+                int otherPhysicsMask = otherPhysics != null ? otherPhysics.intValue & 3 : 0;
+                if (otherPhysicsMask == currentPhysicsMask)
+                    return true;
+            }
+
+            return false;
         }
 
         private static void AddSceneToBuildSettings(SceneAsset sceneAsset)
