@@ -138,16 +138,20 @@ namespace Bipolar.SceneManagement.Editor
         private void DrawPlayModeSection()
         {
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Playing from a scene", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                $"This context is loaded when pressing Play in {playModeScenesCount} of its {totalScenesCount} scenes.",
-                MessageType.None);
+            if (GUILayout.Button("Load Context"))
+                ((SceneContext)target).LoadContextInEditor();
 
-            if (GUILayout.Button("Use when playing from its scenes"))
-            {
-                PlayModeContextSelector.UseContextForItsScenes((SceneContext)target);
-                RefreshPlayModeUsage();
-            }
+            EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(
+                $"Playing from a scene: loads this context in {playModeScenesCount} of its {totalScenesCount} scenes.",
+                MessageType.None);
+        }
+
+        [MenuItem("CONTEXT/SceneContext/Use when playing from its scenes")]
+        private static void UseContextForItsScenesMenuItem(MenuCommand command)
+        {
+            if (command.context is SceneContext context)
+                PlayModeContextSelector.UseContextForItsScenes(context);
         }
 
         private void RefreshPlayModeUsage()
