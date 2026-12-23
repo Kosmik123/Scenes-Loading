@@ -47,7 +47,9 @@ namespace Bipolar.SceneManagement
                 return LoadingOperation.Completed(null, LoadingResult.InvalidContext);
             }
 
-            if (context.Scenes == null || context.Scenes.Count == 0)
+            var resolvedScenes = new List<SceneData>();
+            context.CollectAllScenes(resolvedScenes);
+            if (resolvedScenes.Count == 0)
             {
                 Debug.LogWarning($"SceneContext '{context.name}' has no valid scenes to load.", context);
                 return LoadingOperation.Completed(context, LoadingResult.InvalidContext);
@@ -73,9 +75,9 @@ namespace Bipolar.SceneManagement
 
             var scenesToUnload = new List<Scene>();
             var scenesToLoadIndices = new List<int>();
-            GetScenesDiff(context, scenesToUnload, scenesToLoadIndices);
+            GetScenesDiff(resolvedScenes, scenesToUnload, scenesToLoadIndices);
 
-            int activeSceneIndex = CurrentContext.Scenes[0].BuildIndex;
+            int activeSceneIndex = resolvedScenes[0].BuildIndex;
             var request = new LoadingRequest(
                 targetContext: context,
                 scenesToLoad: scenesToLoadIndices,
@@ -112,7 +114,7 @@ namespace Bipolar.SceneManagement
             return scene.buildIndex == 0 && LoadingSettings.Instance.KeepBootLoaded;
         }
 
-        private static void GetScenesDiff(SceneContext newContext, List<Scene> scenesToUnload, List<int> scenesToLoadIndices)
+        private static void GetScenesDiff(IReadOnlyList<SceneData> targetScenes, List<Scene> scenesToUnload, List<int> scenesToLoadIndices)
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
@@ -121,9 +123,9 @@ namespace Bipolar.SceneManagement
                     scenesToUnload.Add(scene);
             }
 
-            for (int i = 0; i < newContext.Scenes.Count; i++)
+            for (int i = 0; i < targetScenes.Count; i++)
             {
-                var sceneData = newContext.Scenes[i];
+                var sceneData = targetScenes[i];
                 int index = scenesToUnload.FindIndex(s => s.buildIndex == sceneData.BuildIndex);
                 if (index >= 0)
                     scenesToUnload.RemoveAt(index);
@@ -169,7 +171,12 @@ namespace Bipolar.SceneManagement
         private static void LoadPlayModeContext()
         {
             var context = PlayModeContext.Get();
-            if (context && context.Scenes.Count > 0)
+            if (context == null)
+                return;
+
+            var scenes = new List<SceneData>();
+            context.CollectAllScenes(scenes);
+            if (scenes.Count > 0)
                 Load(context, forced: true);
         }
 #endif
