@@ -1,5 +1,5 @@
-﻿using System.Collections.Generic;
-using UnityEditor;
+﻿using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace Bipolar.SceneManagement.Editor
@@ -9,14 +9,17 @@ namespace Bipolar.SceneManagement.Editor
     [CustomEditor(typeof(SceneContext))]
     public class SceneContextEditor : Editor
     {
-        private readonly List<string> includeErrors = new List<string>();
+        private const float ErrorHelpboxHeight = 38f;
 
+        private SerializedProperty includesProperty;
+        private ReorderableList includesList;
         private int playModeScenesCount;
         private int totalScenesCount;
 
         private void OnEnable()
         {
             RefreshPlayModeUsage();
+            SetupIncludesList();
         }
 
         public override void OnInspectorGUI()
@@ -31,16 +34,58 @@ namespace Bipolar.SceneManagement.Editor
                 EditorUtility.SetDirty(settings);
             }
 
-            base.OnInspectorGUI();
-            DrawIncludesValidation();
+            serializedObject.Update();
+            DrawScriptField();
+            includesList.DoLayoutList();
+            DrawPropertiesExcluding(serializedObject, "m_Script", "includes");
+            serializedObject.ApplyModifiedProperties();
+
             DrawPlayModeSection();
         }
 
-        private void DrawIncludesValidation()
+        private void SetupIncludesList()
         {
-            ((SceneContext)target).GetIncludeErrors(includeErrors);
-            for (int i = 0; i < includeErrors.Count; i++)
-                EditorGUILayout.HelpBox(includeErrors[i], MessageType.Error);
+            includesProperty = serializedObject.FindProperty("includes");
+            includesList = new ReorderableList(serializedObject, includesProperty, true, true, true, true)
+            {
+                drawHeaderCallback = rect => EditorGUI.LabelField(rect, includesProperty.displayName),
+                elementHeightCallback = GetIncludeElementHeight,
+                drawElementCallback = DrawIncludeElement,
+            };
+        }
+
+        private float GetIncludeElementHeight(int index)
+        {
+            float height = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+            string error = ((SceneContext)target).GetIncludeErrorAt(index);
+            if (string.IsNullOrEmpty(error) == false)
+                height += ErrorHelpboxHeight + EditorGUIUtility.standardVerticalSpacing;
+
+            return height;
+        }
+
+        private void DrawIncludeElement(Rect rect, int index, bool isActive, bool isFocused)
+        {
+            var element = includesProperty.GetArrayElementAtIndex(index);
+            var fieldRect = new Rect(rect.x, rect.y + 1f, rect.width, EditorGUIUtility.singleLineHeight);
+            EditorGUI.PropertyField(fieldRect, element, new GUIContent($"Element {index}"));
+
+            string error = ((SceneContext)target).GetIncludeErrorAt(index);
+            if (string.IsNullOrEmpty(error) == false)
+            {
+                var helpboxRect = new Rect(
+                    rect.x,
+                    fieldRect.yMax + EditorGUIUtility.standardVerticalSpacing,
+                    rect.width,
+                    ErrorHelpboxHeight);
+                EditorGUI.HelpBox(helpboxRect, error, MessageType.Error);
+            }
+        }
+
+        private void DrawScriptField()
+        {
+            using (new EditorGUI.DisabledScope(true))
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
         }
 
         private void DrawPlayModeSection()

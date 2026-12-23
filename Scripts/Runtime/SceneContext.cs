@@ -171,45 +171,39 @@ namespace Bipolar.SceneManagement
             }
         }
 
-        internal void GetIncludeErrors(List<string> errors)
+        internal string GetIncludeErrorAt(int index)
         {
-            errors.Clear();
-            if (includes == null)
-                return;
+            if (includes == null || index < 0 || index >= includes.Length)
+                return null;
 
-            var seen = new HashSet<SceneContext>();
-            for (int i = 0; i < includes.Length; i++)
-            {
-                var include = includes[i];
-                if (include == null)
-                {
-                    errors.Add($"Include at index {i} cannot be null.");
-                    continue;
-                }
+            var include = includes[index];
+            if (include == null)
+                return $"Include at index {index} cannot be null.";
 
-                if (include == this)
-                {
-                    errors.Add($"SceneContext '{name}' cannot include itself (index {i}).");
-                    continue;
-                }
+            if (include == this)
+                return $"SceneContext '{name}' cannot include itself.";
 
-                if (seen.Add(include) == false)
-                {
-                    errors.Add($"Duplicate include '{include.name}' at index {i}.");
-                    continue;
-                }
+            for (int i = 0; i < index; i++)
+                if (includes[i] == include)
+                    return $"Duplicate include '{include.name}'.";
 
-                if (CreatesCycle(include, this, new HashSet<SceneContext>()))
-                    errors.Add($"Circular include detected via '{include.name}' (index {i}).");
-            }
+            if (CreatesCycle(include, this, new HashSet<SceneContext>()))
+                return $"Circular include detected via '{include.name}'.";
+
+            return null;
         }
 
         private void ValidateIncludes()
         {
-            var errors = new List<string>();
-            GetIncludeErrors(errors);
-            for (int i = 0; i < errors.Count; i++)
-                Debug.LogError(errors[i], this);
+            if (includes == null)
+                return;
+
+            for (int i = 0; i < includes.Length; i++)
+            {
+                string error = GetIncludeErrorAt(i);
+                if (string.IsNullOrEmpty(error) == false)
+                    Debug.LogError(error, this);
+            }
         }
 
         private static bool CreatesCycle(SceneContext current, SceneContext target, HashSet<SceneContext> visited)
