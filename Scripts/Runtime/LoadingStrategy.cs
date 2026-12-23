@@ -47,7 +47,9 @@ namespace Bipolar.SceneManagement
 
         public override IEnumerator Execute(LoadingRequest request)
         {
-            bool hasDiskWork = request.HasDiskWork;
+            bool hasLoadWork = request.ScenesToLoad.Count > 0;
+            bool hasUnloadWork = request.ScenesToUnload.Count > 0;
+            bool hasDiskWork = hasLoadWork || hasUnloadWork;
             float diskProgress = hasDiskWork ? 0f : 1f;
             float initializationProgress = 0f;
 
@@ -57,11 +59,26 @@ namespace Bipolar.SceneManagement
                 request.ReportProgress(progress);
             }
 
-            if (hasDiskWork)
+            if (hasLoadWork)
             {
-                yield return request.LoadAndUnloadScenes(p =>
+                float loadShare = hasUnloadWork ? 0.5f : 1f;
+                yield return request.LoadScenes(p =>
                 {
-                    diskProgress = p;
+                    diskProgress = p * loadShare;
+                    Report();
+                });
+            }
+
+            // Set active scene before unloading so Unity allows unloading Boot when KeepBootLoaded is false.
+            request.SetActiveScene(request.ActiveScene);
+
+            if (hasUnloadWork)
+            {
+                float unloadOffset = hasLoadWork ? 0.5f : 0f;
+                float unloadShare = hasLoadWork ? 0.5f : 1f;
+                yield return request.UnloadScenes(p =>
+                {
+                    diskProgress = unloadOffset + p * unloadShare;
                     Report();
                 });
             }
@@ -73,8 +90,6 @@ namespace Bipolar.SceneManagement
                 initializationProgress = p;
                 Report();
             });
-
-            request.SetActiveScene(request.ActiveScene);
         }
     }
 }

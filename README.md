@@ -60,7 +60,7 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 | `SceneContext` | `ScriptableObject` listing scenes loaded together, plus optional `Includes` (other `SceneContext` assets flattened at runtime with deduplication and cycle detection). The first own scene (or first included if none) becomes the active scene. Includes `context.Load(...)` extension method. |
 | `LoadingSettings` | Singleton settings asset edited via **Project Settings → Bipolar → Scene Management** (`KeepBootLoaded`, `GlobalScenesContext`, `StartingScenesContext`, `LoadingStrategy`). |
 | `LoadingStrategy` | Abstract `ScriptableObject` defining transition order via `Execute(LoadingRequest)`. |
-| `DefaultLoadingStrategy` | Default strategy: load and unload in parallel → `UnloadUnusedAssets` → wait for initializers → set active scene. Uses configurable phase weights. |
+| `DefaultLoadingStrategy` | Default strategy: load new scenes → set active scene → unload old scenes → `UnloadUnusedAssets` → wait for initializers. Uses configurable phase weights. |
 | `LoadingRequest` | Passed to `LoadingStrategy.Execute`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScenes`, `UnloadScenes`, `LoadAndUnloadScenes`, `UnloadUnusedAssets`, `WaitForInitializers`, `SetActiveScene`, `ReportProgress`). |
 | `SceneInitializer` | Abstract `MonoBehaviour` that automatically registers itself with `SceneLoading` in `Awake` to report initialization progress. |
 | `DelaySceneInitializer` | Example `SceneInitializer` that waits for a configurable duration. |
