@@ -49,10 +49,43 @@ namespace Bipolar.SceneManagement
             yield return WaitForOperationsCo(operations, onProgress);
         }
 
+        public IEnumerator LoadScene(SceneData sceneData, Action<float> onProgress = null)
+        {
+            var operation = SceneManager.LoadSceneAsync(
+                sceneData.BuildIndex,
+                new LoadSceneParameters(LoadSceneMode.Additive, sceneData.LocalPhysicsMode));
+
+            if (operation == null)
+            {
+                onProgress?.Invoke(1f);
+                yield break;
+            }
+
+            yield return WaitForOperationsCo(new List<AsyncOperation> { operation }, onProgress);
+        }
+
         public IEnumerator UnloadScenes(Action<float> onProgress = null)
         {
             var operations = StartUnloadOperations();
             yield return WaitForOperationsCo(operations, onProgress);
+        }
+
+        public IEnumerator UnloadScene(Scene scene, Action<float> onProgress = null)
+        {
+            if (IsPersistent(scene) || scene.IsValid() == false || scene.isLoaded == false)
+            {
+                onProgress?.Invoke(1f);
+                yield break;
+            }
+
+            var operation = SceneManager.UnloadSceneAsync(scene);
+            if (operation == null)
+            {
+                onProgress?.Invoke(1f);
+                yield break;
+            }
+
+            yield return WaitForOperationsCo(new List<AsyncOperation> { operation }, onProgress);
         }
 
         public IEnumerator LoadAndUnloadScenes(Action<float> onProgress = null)

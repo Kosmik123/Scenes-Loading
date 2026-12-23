@@ -61,7 +61,9 @@ When you press Play in a scene other than Boot (build index `0`), the module loa
 | `LoadingSettings` | Singleton settings asset edited via **Project Settings → Bipolar → Scene Management** (`KeepBootLoaded`, `GlobalScenesContext`, `StartingScenesContext`, `LoadingStrategy`). |
 | `LoadingStrategy` | Abstract `ScriptableObject` defining transition order via `Execute(LoadingRequest)`. |
 | `DefaultLoadingStrategy` | Default strategy: load new scenes → set active scene → unload old scenes → `UnloadUnusedAssets` → wait for initializers. Uses configurable phase weights. |
-| `LoadingRequest` | Passed to `LoadingStrategy.Execute`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScenes`, `UnloadScenes`, `LoadAndUnloadScenes`, `UnloadUnusedAssets`, `WaitForInitializers`, `SetActiveScene`, `ReportProgress`). |
+| `UnloadFirstLoadingStrategy` | Unloads old scenes and unused assets before loading new ones (falls back to loading the first new scene first if unloading would remove the last loaded scene). |
+| `SequentialLoadingStrategy` | Loads new scenes one by one, sets active scene, then unloads old scenes one by one before `UnloadUnusedAssets` and initializers. |
+| `LoadingRequest` | Passed to `LoadingStrategy.Execute`. Exposes read-only scene lists, `IsPersistent(Scene)`, and coroutine helpers (`LoadScene`, `LoadScenes`, `UnloadScene`, `UnloadScenes`, `LoadAndUnloadScenes`, `UnloadUnusedAssets`, `WaitForInitializers`, `SetActiveScene`, `ReportProgress`). |
 | `SceneInitializer` | Abstract `MonoBehaviour` that automatically registers itself with `SceneLoading` in `Awake` to report initialization progress. |
 | `DelaySceneInitializer` | Example `SceneInitializer` that waits for a configurable duration. |
 | `LoadingScreen` | UI component that activates/deactivates its `GameObject` based on `SceneLoading.IsLoading` and loading events. |
