@@ -48,10 +48,57 @@ namespace Bipolar.SceneManagement.Editor
             includesProperty = serializedObject.FindProperty("includes");
             includesList = new ReorderableList(serializedObject, includesProperty, true, true, true, true)
             {
-                drawHeaderCallback = rect => EditorGUI.LabelField(rect, includesProperty.displayName),
+                drawHeaderCallback = DrawIncludesHeader,
                 elementHeightCallback = GetIncludeElementHeight,
                 drawElementCallback = DrawIncludeElement,
             };
+        }
+
+        private void DrawIncludesHeader(Rect rect)
+        {
+            EditorGUI.LabelField(rect, includesProperty.displayName);
+            HandleIncludesDragAndDrop(rect);
+        }
+
+        private void HandleIncludesDragAndDrop(Rect dropArea)
+        {
+            var currentEvent = Event.current;
+            if (currentEvent.type != EventType.DragUpdated && currentEvent.type != EventType.DragPerform)
+                return;
+
+            if (dropArea.Contains(currentEvent.mousePosition) == false)
+                return;
+
+            bool hasSceneContext = false;
+            for (int i = 0; i < DragAndDrop.objectReferences.Length; i++)
+            {
+                if (DragAndDrop.objectReferences[i] is SceneContext)
+                {
+                    hasSceneContext = true;
+                    break;
+                }
+            }
+
+            if (hasSceneContext == false)
+                return;
+
+            DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+            if (currentEvent.type == EventType.DragPerform)
+            {
+                DragAndDrop.AcceptDrag();
+                for (int i = 0; i < DragAndDrop.objectReferences.Length; i++)
+                {
+                    if (DragAndDrop.objectReferences[i] is SceneContext droppedContext)
+                    {
+                        int newIndex = includesProperty.arraySize;
+                        includesProperty.InsertArrayElementAtIndex(newIndex);
+                        includesProperty.GetArrayElementAtIndex(newIndex).objectReferenceValue = droppedContext;
+                    }
+                }
+                serializedObject.ApplyModifiedProperties();
+            }
+
+            currentEvent.Use();
         }
 
         private float GetIncludeElementHeight(int index)
