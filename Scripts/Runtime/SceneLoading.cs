@@ -13,7 +13,7 @@ namespace Bipolar.SceneManagement
 
         private static readonly List<SceneInitializer> initializers = new List<SceneInitializer>();
         private static readonly List<SceneData> globalScenesBuffer = new List<SceneData>();
-        private static readonly HashSet<int> globalSceneIndices = new HashSet<int>();
+        private static readonly HashSet<SceneData> globalSceneKeys = new HashSet<SceneData>();
 
         private static Runner runner;
 
@@ -76,16 +76,16 @@ namespace Bipolar.SceneManagement
             OnLoadingStarted?.Invoke();
 
             var scenesToUnload = new List<Scene>();
-            var scenesToLoadIndices = new List<int>();
+            var scenesToLoad = new List<SceneData>();
             RefreshGlobalScenesCache();
-            GetScenesDiff(resolvedScenes, scenesToUnload, scenesToLoadIndices);
+            GetScenesDiff(resolvedScenes, scenesToUnload, scenesToLoad);
 
-            int activeSceneIndex = resolvedScenes[0].BuildIndex;
+            var activeScene = resolvedScenes[0];
             var request = new LoadingRequest(
                 targetContext: context,
-                scenesToLoad: scenesToLoadIndices,
+                scenesToLoad: scenesToLoad,
                 scenesToUnload: scenesToUnload,
-                activeSceneBuildIndex: activeSceneIndex,
+                activeScene: activeScene,
                 isPersistentPredicate: IsPersistentScene,
                 initializers: initializers,
                 reportProgress: value => ReportProgress(value, operation));
@@ -115,7 +115,7 @@ namespace Bipolar.SceneManagement
         private static void RefreshGlobalScenesCache()
         {
             globalScenesBuffer.Clear();
-            globalSceneIndices.Clear();
+            globalSceneKeys.Clear();
 
             var globalContext = LoadingSettings.Instance.GlobalScenesContext;
             if (globalContext == null)
@@ -123,7 +123,7 @@ namespace Bipolar.SceneManagement
 
             globalContext.CollectAllScenes(globalScenesBuffer);
             for (int i = 0; i < globalScenesBuffer.Count; i++)
-                globalSceneIndices.Add(globalScenesBuffer[i].BuildIndex);
+                globalSceneKeys.Add(globalScenesBuffer[i]);
         }
 
         private static bool IsPersistentScene(Scene scene)
@@ -131,44 +131,44 @@ namespace Bipolar.SceneManagement
             if (scene.buildIndex == 0 && LoadingSettings.Instance.KeepBootLoaded)
                 return true;
 
-            return globalSceneIndices.Contains(scene.buildIndex);
+            return globalSceneKeys.Contains(SceneData.FromScene(scene));
         }
 
-        private static void GetScenesDiff(IReadOnlyList<SceneData> targetScenes, List<Scene> scenesToUnload, List<int> scenesToLoadIndices)
+        private static void GetScenesDiff(IReadOnlyList<SceneData> targetScenes, List<Scene> scenesToUnload, List<SceneData> scenesToLoad)
         {
-            var loadedIndices = new HashSet<int>();
+            var loadedScenes = new HashSet<SceneData>();
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
-                loadedIndices.Add(scene.buildIndex);
+                loadedScenes.Add(SceneData.FromScene(scene));
                 if (IsPersistentScene(scene) == false)
                     scenesToUnload.Add(scene);
             }
 
-            var requestedIndices = new HashSet<int>();
-            AddMissingScenes(targetScenes, scenesToUnload, scenesToLoadIndices, loadedIndices, requestedIndices);
-            AddMissingScenes(globalScenesBuffer, scenesToUnload, scenesToLoadIndices, loadedIndices, requestedIndices);
+            var requestedScenes = new HashSet<SceneData>();
+            AddMissingScenes(targetScenes, scenesToUnload, scenesToLoad, loadedScenes, requestedScenes);
+            AddMissingScenes(globalScenesBuffer, scenesToUnload, scenesToLoad, loadedScenes, requestedScenes);
         }
 
         private static void AddMissingScenes(
             IReadOnlyList<SceneData> scenes,
             List<Scene> scenesToUnload,
-            List<int> scenesToLoadIndices,
-            HashSet<int> loadedIndices,
-            HashSet<int> requestedIndices)
+            List<SceneData> scenesToLoad,
+            HashSet<SceneData> loadedScenes,
+            HashSet<SceneData> requestedScenes)
         {
             for (int i = 0; i < scenes.Count; i++)
             {
-                int buildIndex = scenes[i].BuildIndex;
-                int unloadIndex = scenesToUnload.FindIndex(s => s.buildIndex == buildIndex);
+                var sceneData = scenes[i];
+                int unloadIndex = scenesToUnload.FindIndex(s => SceneData.FromScene(s) == sceneData);
                 if (unloadIndex >= 0)
                 {
                     scenesToUnload.RemoveAt(unloadIndex);
                     continue;
                 }
 
-                if (loadedIndices.Contains(buildIndex) == false && requestedIndices.Add(buildIndex))
-                    scenesToLoadIndices.Add(buildIndex);
+                if (loadedScenes.Contains(sceneData) == false && requestedScenes.Add(sceneData))
+                    scenesToLoad.Add(sceneData);
             }
         }
 
@@ -236,15 +236,17 @@ namespace Bipolar.SceneManagement
             if (globalScenesBuffer.Count == 0)
                 return;
 
-            var loadedIndices = new HashSet<int>();
+            var loadedScenes = new HashSet<SceneData>();
             for (int i = 0; i < SceneManager.sceneCount; i++)
-                loadedIndices.Add(SceneManager.GetSceneAt(i).buildIndex);
+                loadedScenes.Add(SceneData.FromScene(SceneManager.GetSceneAt(i)));
 
             for (int i = 0; i < globalScenesBuffer.Count; i++)
             {
-                int buildIndex = globalScenesBuffer[i].BuildIndex;
-                if (loadedIndices.Contains(buildIndex) == false)
-                    SceneManager.LoadSceneAsync(buildIndex, LoadSceneMode.Additive);
+                var sceneData = globalScenesBuffer[i];
+                if (loadedScenes.Contains(sceneData) == false)
+                    SceneManager.LoadSceneAsync(
+                        sceneData.BuildIndex,
+                        new LoadSceneParameters(LoadSceneMode.Additive, sceneData.LocalPhysicsMode));
             }
         }
 #endif

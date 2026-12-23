@@ -74,7 +74,7 @@ namespace Bipolar.SceneManagement
                 Report();
             });
 
-            request.SetActiveScene(request.ActiveSceneBuildIndex);
+            request.SetActiveScene(request.ActiveScene);
         }
     }
 }

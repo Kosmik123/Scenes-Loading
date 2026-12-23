@@ -37,6 +37,9 @@ namespace Bipolar.SceneManagement.Editor
                     height += addSceneToBuildSettingsButtonHeight + EditorGUIUtility.standardVerticalSpacing;
             }
 
+            if (property.FindPropertyRelative("LocalPhysicsMode") != null)
+                height += physicsPropertyHeight + EditorGUIUtility.standardVerticalSpacing;
+
             return height;
         }
 

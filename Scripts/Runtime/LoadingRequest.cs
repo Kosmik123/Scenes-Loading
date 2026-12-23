@@ -13,17 +13,18 @@ namespace Bipolar.SceneManagement
         private readonly Action<float> reportProgress;
 
         public SceneContext TargetContext { get; }
-        public IReadOnlyList<int> ScenesToLoad { get; }
+        public IReadOnlyList<SceneData> ScenesToLoad { get; }
         public IReadOnlyList<Scene> ScenesToUnload { get; }
-        public int ActiveSceneBuildIndex { get; }
+        public SceneData ActiveScene { get; }
+        public int ActiveSceneBuildIndex => ActiveScene.BuildIndex;
 
         public bool HasDiskWork => ScenesToLoad.Count > 0 || ScenesToUnload.Count > 0;
 
         internal LoadingRequest(
             SceneContext targetContext,
-            IReadOnlyList<int> scenesToLoad,
+            IReadOnlyList<SceneData> scenesToLoad,
             IReadOnlyList<Scene> scenesToUnload,
-            int activeSceneBuildIndex,
+            SceneData activeScene,
             Func<Scene, bool> isPersistentPredicate,
             IReadOnlyList<SceneInitializer> initializers,
             Action<float> reportProgress)
@@ -31,7 +32,7 @@ namespace Bipolar.SceneManagement
             TargetContext = targetContext;
             ScenesToLoad = scenesToLoad;
             ScenesToUnload = scenesToUnload;
-            ActiveSceneBuildIndex = activeSceneBuildIndex;
+            ActiveScene = activeScene;
             this.isPersistentPredicate = isPersistentPredicate;
             this.initializers = initializers;
             this.reportProgress = reportProgress;
@@ -103,6 +104,21 @@ namespace Bipolar.SceneManagement
             }
         }
 
+        public void SetActiveScene(SceneData sceneData)
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var candidate = SceneManager.GetSceneAt(i);
+                if (candidate.IsValid() && candidate.isLoaded && SceneData.FromScene(candidate) == sceneData)
+                {
+                    SceneManager.SetActiveScene(candidate);
+                    return;
+                }
+            }
+
+            SetActiveScene(sceneData.BuildIndex);
+        }
+
         public void SetActiveScene(int buildIndex)
         {
             var scene = SceneManager.GetSceneByBuildIndex(buildIndex);
@@ -120,7 +136,10 @@ namespace Bipolar.SceneManagement
             var operations = new List<AsyncOperation>(ScenesToLoad.Count);
             for (int i = 0; i < ScenesToLoad.Count; i++)
             {
-                var operation = SceneManager.LoadSceneAsync(ScenesToLoad[i], new LoadSceneParameters(LoadSceneMode.Additive));
+                var sceneData = ScenesToLoad[i];
+                var operation = SceneManager.LoadSceneAsync(
+                    sceneData.BuildIndex,
+                    new LoadSceneParameters(LoadSceneMode.Additive, sceneData.LocalPhysicsMode));
                 if (operation != null)
                     operations.Add(operation);
             }

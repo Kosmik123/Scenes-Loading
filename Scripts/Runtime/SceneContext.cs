@@ -9,23 +9,63 @@ namespace Bipolar.SceneManagement
     public class SceneReference
     {
         public UnityEditor.SceneAsset Scene;
-        //public LocalPhysicsMode LocalPhysicsMode;
+        public LocalPhysicsMode LocalPhysicsMode;
     }
 #endif
 
     [System.Serializable]
-    public struct SceneData
+    public struct SceneData : System.IEquatable<SceneData>
     {
         [field: SerializeField]
         public int BuildIndex { get; private set; }
-        //[field: SerializeField]
-        //public LocalPhysicsMode LocalPhysicsMode { get; private set; }
+        [field: SerializeField]
+        public LocalPhysicsMode LocalPhysicsMode { get; private set; }
 
         public SceneData(int buildIndex, LocalPhysicsMode physicsMode = LocalPhysicsMode.None)
         {
             BuildIndex = buildIndex;
-            //LocalPhysicsMode = physicsMode;
+            LocalPhysicsMode = physicsMode;
         }
+
+        public static SceneData FromScene(Scene scene)
+        {
+            return new SceneData(scene.buildIndex, GetLocalPhysicsMode(scene));
+        }
+
+        public static LocalPhysicsMode GetLocalPhysicsMode(Scene scene)
+        {
+            var mode = LocalPhysicsMode.None;
+            if (scene.IsValid() == false || scene.isLoaded == false)
+                return mode;
+
+            if (scene.GetPhysicsScene() != Physics.defaultPhysicsScene)
+                mode |= LocalPhysicsMode.Physics3D;
+            if (scene.GetPhysicsScene2D() != Physics2D.defaultPhysicsScene)
+                mode |= LocalPhysicsMode.Physics2D;
+
+            return mode;
+        }
+
+        public bool Equals(SceneData other)
+        {
+            return BuildIndex == other.BuildIndex && LocalPhysicsMode == other.LocalPhysicsMode;
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is SceneData other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                return (BuildIndex * 397) ^ (int)LocalPhysicsMode;
+            }
+        }
+
+        public static bool operator ==(SceneData left, SceneData right) => left.Equals(right);
+        public static bool operator !=(SceneData left, SceneData right) => left.Equals(right) == false;
     }
 
     [CreateAssetMenu(menuName = Paths.Root + "Scene Context", order = -1)]
@@ -62,8 +102,8 @@ namespace Bipolar.SceneManagement
             result.Clear();
             var visited = new HashSet<SceneContext>();
             var activePath = new HashSet<SceneContext>();
-            var addedBuildIndices = new HashSet<int>();
-            CollectScenesRecursive(this, result, visited, activePath, addedBuildIndices, this);
+            var addedScenes = new HashSet<SceneData>();
+            CollectScenesRecursive(this, result, visited, activePath, addedScenes, this);
         }
 
         private static void CollectScenesRecursive(
@@ -71,7 +111,7 @@ namespace Bipolar.SceneManagement
             List<SceneData> result,
             HashSet<SceneContext> visited,
             HashSet<SceneContext> activePath,
-            HashSet<int> addedBuildIndices,
+            HashSet<SceneData> addedScenes,
             SceneContext root)
         {
             if (context == null)
@@ -94,7 +134,7 @@ namespace Bipolar.SceneManagement
                 for (int i = 0; i < ownScenes.Count; i++)
                 {
                     var sceneData = ownScenes[i];
-                    if (addedBuildIndices.Add(sceneData.BuildIndex))
+                    if (addedScenes.Add(sceneData))
                         result.Add(sceneData);
                 }
             }
@@ -102,7 +142,7 @@ namespace Bipolar.SceneManagement
             if (context.includes != null)
             {
                 for (int i = 0; i < context.includes.Length; i++)
-                    CollectScenesRecursive(context.includes[i], result, visited, activePath, addedBuildIndices, root);
+                    CollectScenesRecursive(context.includes[i], result, visited, activePath, addedScenes, root);
             }
 
             activePath.Remove(context);
@@ -130,7 +170,7 @@ namespace Bipolar.SceneManagement
             }
 
             var sceneDataList = new List<SceneData>(scenes.Length);
-            var addedIndices = new HashSet<int>();
+            var addedScenes = new HashSet<SceneData>();
             for (int i = 0; i < scenes.Length; i++)
             {
                 var data = scenes[i];
@@ -153,13 +193,14 @@ namespace Bipolar.SceneManagement
                     continue;
                 }
 
-                if (addedIndices.Add(buildIndex) == false)
+                var sceneData = new SceneData(buildIndex, data.LocalPhysicsMode);
+                if (addedScenes.Add(sceneData) == false)
                 {
-                    Debug.LogWarning($"Duplicate scene '{data.Scene.name}' in '{name}' was ignored.", this);
+                    Debug.LogWarning($"Duplicate scene '{data.Scene.name}' ({data.LocalPhysicsMode}) in '{name}' was ignored.", this);
                     continue;
                 }
 
-                sceneDataList.Add(new SceneData(buildIndex/*, data.LocalPhysicsMode */));
+                sceneDataList.Add(sceneData);
             }
 
             scenesData = sceneDataList.ToArray();
