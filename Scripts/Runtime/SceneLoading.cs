@@ -226,8 +226,26 @@ namespace Bipolar.SceneManagement
                 }
             }
 
-            if (LoadingSettings.Instance.GlobalScenesContext)
-                Load(LoadingSettings.Instance.GlobalScenesContext, forced: true);
+            // No context for the open scene: keep it loaded and only add missing global scenes.
+            LoadMissingGlobalScenesOnly();
+        }
+
+        private static void LoadMissingGlobalScenesOnly()
+        {
+            RefreshGlobalScenesCache();
+            if (globalScenesBuffer.Count == 0)
+                return;
+
+            var loadedIndices = new HashSet<int>();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                loadedIndices.Add(SceneManager.GetSceneAt(i).buildIndex);
+
+            for (int i = 0; i < globalScenesBuffer.Count; i++)
+            {
+                int buildIndex = globalScenesBuffer[i].BuildIndex;
+                if (loadedIndices.Contains(buildIndex) == false)
+                    SceneManager.LoadSceneAsync(buildIndex, LoadSceneMode.Additive);
+            }
         }
 #endif
 
