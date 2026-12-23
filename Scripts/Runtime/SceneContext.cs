@@ -28,11 +28,12 @@ namespace Bipolar.SceneManagement
         }
     }
 
-    [CreateAssetMenu(menuName = Paths.Root + "Scene Context", order = 2)]
+    [CreateAssetMenu(menuName = Paths.Root + "Scene Context", order = -1)]
     public class SceneContext : ScriptableObject
     {
-        //[SerializeField]
-        //private SceneContext baseSceneContext;
+        [SerializeField]
+        private SceneContext[] includes;
+        public IReadOnlyList<SceneContext> Includes => includes ?? System.Array.Empty<SceneContext>();
 
 #if UNITY_EDITOR
         [SerializeField]
@@ -51,6 +52,60 @@ namespace Bipolar.SceneManagement
 #endif
                 return scenesData;
             }
+        }
+
+        public void CollectAllScenes(List<SceneData> result)
+        {
+            if (result == null)
+                return;
+
+            result.Clear();
+            var visited = new HashSet<SceneContext>();
+            var activePath = new HashSet<SceneContext>();
+            var addedBuildIndices = new HashSet<int>();
+            CollectScenesRecursive(this, result, visited, activePath, addedBuildIndices, this);
+        }
+
+        private static void CollectScenesRecursive(
+            SceneContext context,
+            List<SceneData> result,
+            HashSet<SceneContext> visited,
+            HashSet<SceneContext> activePath,
+            HashSet<int> addedBuildIndices,
+            SceneContext root)
+        {
+            if (context == null)
+                return;
+
+            if (activePath.Contains(context))
+            {
+                Debug.LogError($"Circular include detected involving SceneContext '{context.name}'.", root);
+                return;
+            }
+
+            if (visited.Add(context) == false)
+                return;
+
+            activePath.Add(context);
+
+            var ownScenes = context.Scenes;
+            if (ownScenes != null)
+            {
+                for (int i = 0; i < ownScenes.Count; i++)
+                {
+                    var sceneData = ownScenes[i];
+                    if (addedBuildIndices.Add(sceneData.BuildIndex))
+                        result.Add(sceneData);
+                }
+            }
+
+            if (context.includes != null)
+            {
+                for (int i = 0; i < context.includes.Length; i++)
+                    CollectScenesRecursive(context.includes[i], result, visited, activePath, addedBuildIndices, root);
+            }
+
+            activePath.Remove(context);
         }
 
         #region Editor Code
@@ -75,6 +130,7 @@ namespace Bipolar.SceneManagement
             }
 
             var sceneDataList = new List<SceneData>(scenes.Length);
+            var addedIndices = new HashSet<int>();
             for (int i = 0; i < scenes.Length; i++)
             {
                 var data = scenes[i];
@@ -97,6 +153,12 @@ namespace Bipolar.SceneManagement
                     continue;
                 }
 
+                if (addedIndices.Add(buildIndex) == false)
+                {
+                    Debug.LogWarning($"Duplicate scene '{data.Scene.name}' in '{name}' was ignored.", this);
+                    continue;
+                }
+
                 sceneDataList.Add(new SceneData(buildIndex/*, data.LocalPhysicsMode */));
             }
 
@@ -107,6 +169,68 @@ namespace Bipolar.SceneManagement
                 string fullPath = UnityEditor.AssetDatabase.GetAssetPath(scene);
                 return SceneUtility.GetBuildIndexByScenePath(fullPath);
             }
+        }
+
+        internal void GetIncludeErrors(List<string> errors)
+        {
+            errors.Clear();
+            if (includes == null)
+                return;
+
+            var seen = new HashSet<SceneContext>();
+            for (int i = 0; i < includes.Length; i++)
+            {
+                var include = includes[i];
+                if (include == null)
+                {
+                    errors.Add($"Include at index {i} cannot be null.");
+                    continue;
+                }
+
+                if (include == this)
+                {
+                    errors.Add($"SceneContext '{name}' cannot include itself (index {i}).");
+                    continue;
+                }
+
+                if (seen.Add(include) == false)
+                {
+                    errors.Add($"Duplicate include '{include.name}' at index {i}.");
+                    continue;
+                }
+
+                if (CreatesCycle(include, this, new HashSet<SceneContext>()))
+                    errors.Add($"Circular include detected via '{include.name}' (index {i}).");
+            }
+        }
+
+        private void ValidateIncludes()
+        {
+            var errors = new List<string>();
+            GetIncludeErrors(errors);
+            for (int i = 0; i < errors.Count; i++)
+                Debug.LogError(errors[i], this);
+        }
+
+        private static bool CreatesCycle(SceneContext current, SceneContext target, HashSet<SceneContext> visited)
+        {
+            if (current == null || visited.Add(current) == false)
+                return false;
+
+            if (current.includes == null)
+                return false;
+
+            for (int i = 0; i < current.includes.Length; i++)
+            {
+                var next = current.includes[i];
+                if (next == target)
+                    return true;
+
+                if (CreatesCycle(next, target, visited))
+                    return true;
+            }
+
+            return false;
         }
 
         private const string LoadContextAssetsMenuItemName = "Assets/Load Context";
@@ -136,11 +260,13 @@ namespace Bipolar.SceneManagement
                 for (int i = 0; i < loadedScenesCount; i++)
                     scenesToUnload.Add(SceneManager.GetSceneAt(i));
 
+                var allScenes = new List<SceneData>();
+                CollectAllScenes(allScenes);
+
                 var scenesToLoadIndices = new List<int>();
-                int scenesToLoadCount = Scenes.Count;
-                for (int i = 0; i < scenesToLoadCount; i++)
+                for (int i = 0; i < allScenes.Count; i++)
                 {
-                    var sceneToLoad = Scenes[i];
+                    var sceneToLoad = allScenes[i];
                     int sceneIndexInUnloaded = scenesToUnload.FindIndex(scene => scene.buildIndex == sceneToLoad.BuildIndex);
                     if (sceneIndexInUnloaded >= 0)
                     {
@@ -169,9 +295,9 @@ namespace Bipolar.SceneManagement
         {
 #if UNITY_EDITOR
             if (scenes != null)
-            {
                 SerializeScenesIndices();
-            }
+
+            ValidateIncludes();
 #endif
         }
         #endregion

@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Bipolar.SceneManagement.Editor
@@ -8,6 +9,8 @@ namespace Bipolar.SceneManagement.Editor
     [CustomEditor(typeof(SceneContext))]
     public class SceneContextEditor : Editor
     {
+        private readonly List<string> includeErrors = new List<string>();
+
         private int playModeScenesCount;
         private int totalScenesCount;
 
@@ -29,7 +32,15 @@ namespace Bipolar.SceneManagement.Editor
             }
 
             base.OnInspectorGUI();
+            DrawIncludesValidation();
             DrawPlayModeSection();
+        }
+
+        private void DrawIncludesValidation()
+        {
+            ((SceneContext)target).GetIncludeErrors(includeErrors);
+            for (int i = 0; i < includeErrors.Count; i++)
+                EditorGUILayout.HelpBox(includeErrors[i], MessageType.Error);
         }
 
         private void DrawPlayModeSection()
