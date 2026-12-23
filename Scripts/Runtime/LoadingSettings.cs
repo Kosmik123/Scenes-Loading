@@ -10,22 +10,39 @@ namespace Bipolar.SceneManagement
         [SerializeField]
         [Tooltip("If not set: default loading strategy will be used.\nIf set: specified loading strategy will be used. ")]
         private Optional<LoadingStrategy> loadingStrategy;
-        public LoadingStrategy LoadingStrategy => loadingStrategy;
+        public LoadingStrategy LoadingStrategy
+        {
+            get => loadingStrategy;
+#if UNITY_EDITOR
+            set => loadingStrategy = value;
+#endif
+        }
 
         [Tooltip("If enabled, the Boot scene (build index 0) stays loaded while switching contexts.")]
         [SerializeField]
         private bool keepBootLoaded = true;
-        public bool KeepBootLoaded => keepBootLoaded;
+        public bool KeepBootLoaded
+        {
+            get => keepBootLoaded;
+#if UNITY_EDITOR
+            set => keepBootLoaded = value;
+#endif
+        }
 
         [SerializeField]
         [Tooltip("If set, scenes from this context (including its Includes) are loaded after Boot and stay loaded while switching contexts.")]
         private Optional<SceneContext> globalScenesContext;
-        public SceneContext GlobalScenesContext => globalScenesContext;
+        public SceneContext GlobalScenesContext
+        {
+            get => globalScenesContext;
+#if UNITY_EDITOR
+            set => globalScenesContext = value;
+#endif
+        }
 
         [SerializeField]
         [Tooltip("If not set: no context will be loaded on game start.\nIf set: starting context will be loaded on game start.")]
         private Optional<SceneContext> startingScenesContext;
-
         public SceneContext StartingScenesContext
         {
             get => startingScenesContext;
@@ -33,7 +50,7 @@ namespace Bipolar.SceneManagement
             set => startingScenesContext = value;
 #endif
         }
-
+        
         private static LoadingSettings instance;
         public static LoadingSettings Instance
         {
